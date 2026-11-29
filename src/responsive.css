@@ -57,14 +57,14 @@
     display: none;
   }
   .workspace-switch strong {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .workspace-switch div > span {
-    font-size: 9px;
+    font-size: 11px;
   }
   .sidebar nav a {
     padding-inline: 12px;
-    font-size: 12px;
+    font-size: 13px;
     gap: 10px;
   }
   .topbar {
@@ -91,7 +91,7 @@
     padding: 23px 20px;
   }
   .private-label {
-    font-size: 6px;
+    font-size: 10px;
   }
   .privacy-graphic {
     min-height: 130px;
@@ -114,7 +114,7 @@
     border-radius: 9px;
   }
   .stat-name {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .stat-card > strong {
     font-size: 29px;
@@ -123,7 +123,7 @@
     font-size: 20px;
   }
   .stat-card > small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .document-grid {
     gap: 19px;
@@ -163,10 +163,10 @@
     font-size: 13px;
   }
   .research-badge {
-    font-size: 9px;
+    font-size: 11px;
   }
   .private-label {
-    font-size: 6px;
+    font-size: 10px;
     letter-spacing: 0.6px;
   }
   .privacy-feature-top > svg {
@@ -189,13 +189,13 @@
   }
   .privacy-feature p,
   .privacy-feature a {
-    font-size: 11px;
+    font-size: 12.5px;
   }
   .card-heading h2 {
     font-size: 17px;
   }
   .supporting {
-    font-size: 12px;
+    font-size: 13px;
   }
   .upload-zone {
     min-height: 225px;
@@ -207,7 +207,7 @@
   }
   .quick-input-actions button {
     min-height: 36px;
-    font-size: 11px;
+    font-size: 12.5px;
   }
   .workspace-stats {
     gap: 13px;
@@ -240,10 +240,10 @@
     min-height: 88px;
   }
   .next-step-list strong {
-    font-size: 12px;
+    font-size: 13px;
   }
   .next-step-list div > span {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .circle-teaser {
     padding: 22px;
@@ -267,31 +267,31 @@
     font-size: 15px;
   }
   .document-grid .redacted-preview {
-    font-size: 12px;
+    font-size: 13px;
   }
   .textarea-label {
     font-size: 13px;
   }
   .privacy-note {
-    font-size: 12px;
+    font-size: 13px;
   }
   .consent strong {
     font-size: 13px;
   }
   .consent > span > span {
-    font-size: 12px;
+    font-size: 13px;
   }
   .scrub-summary strong {
     font-size: 14px;
   }
   .scrub-summary div > span {
-    font-size: 12px;
+    font-size: 13px;
   }
   .redaction-tags > span {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .card-heading .section-kicker {
-    font-size: 9px;
+    font-size: 11px;
   }
   .medicine-grid {
     grid-template-columns: 1fr;
@@ -331,7 +331,7 @@
     margin: 0 0 6px;
   }
   .circle-principles p {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 @media (max-width: 900px) {
@@ -385,19 +385,19 @@
     display: none;
   }
   .session-badge {
-    font-size: 9px;
+    font-size: 11px;
   }
   .page-content {
     padding: 24px 24px calc(108px + env(safe-area-inset-bottom));
     min-height: calc(100dvh - 73px);
   }
   .prototype-callout {
-    font-size: 10px;
+    font-size: 11.5px;
     line-height: 1.8;
     margin-bottom: 26px;
   }
   .prototype-callout > span {
-    font-size: 7px;
+    font-size: 10px;
   }
   .overview-heading {
     margin-bottom: 28px;
@@ -457,7 +457,7 @@
     min-height: 59px;
     padding: 8px 4px;
     border-radius: 11px;
-    font-size: 10px;
+    font-size: 11.5px;
     color: #657d82;
     line-height: 1.5;
   }
@@ -476,7 +476,7 @@
     font-size: 14px;
   }
   .page-status {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .document-grid .card {
     padding: 26px;
@@ -501,7 +501,7 @@
     gap: 7px;
     padding: 11px 9px;
     min-height: 44px;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.6;
     color: #638077;
     background: none;
@@ -519,7 +519,7 @@
     border-radius: 4px;
     background: #e2f0df;
     color: #64864f;
-    font-size: 9px;
+    font-size: 11px;
   }
   .document-grid[data-pane='source'] .preview-panel {
     display: none;
@@ -539,7 +539,7 @@
     padding: 16px 5px;
   }
   .review-steps > span {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .processing-bar {
     padding: 21px;
@@ -548,20 +548,20 @@
     font-size: 16px;
   }
   .processing-heading p {
-    font-size: 12px;
+    font-size: 13px;
   }
   .processing-bar .mode-help {
-    font-size: 11px;
+    font-size: 12.5px;
   }
   .mode-controls button {
-    font-size: 12px;
+    font-size: 13px;
     min-height: 44px;
   }
   .setup-note p {
-    font-size: 12px;
+    font-size: 13px;
   }
   .setup-note > span {
-    font-size: 7px;
+    font-size: 10px;
   }
   .empty-state h3 {
     font-size: 34px;
@@ -570,13 +570,13 @@
     font-size: 15px;
   }
   .empty-footnote {
-    font-size: 11px;
+    font-size: 12.5px;
   }
   .safety-note strong {
     font-size: 14px;
   }
   .safety-note p {
-    font-size: 12px;
+    font-size: 13px;
   }
   .circle-content p {
     font-size: 14px;
@@ -598,14 +598,14 @@
     padding: 23px 20px calc(107px + env(safe-area-inset-bottom));
   }
   .prototype-callout {
-    font-size: 9px;
+    font-size: 11px;
     line-height: 1.8;
     gap: 6px;
     align-items: flex-start;
     margin-bottom: 26px;
   }
   .prototype-callout > span {
-    font-size: 6px;
+    font-size: 10px;
     flex-shrink: 0;
     margin-top: 1px;
   }
@@ -621,7 +621,7 @@
     line-height: 1.13;
   }
   .overview-heading .eyebrow {
-    font-size: 8px;
+    font-size: 10.5px;
     letter-spacing: 1.1px;
     max-width: 250px;
     margin-bottom: 16px;
@@ -635,7 +635,7 @@
     position: absolute;
     right: 0;
     bottom: 3px;
-    font-size: 7px;
+    font-size: 10px;
     padding: 5px 6px;
     margin: 0;
     border-radius: 5px;
@@ -683,7 +683,7 @@
     letter-spacing: -0.7px;
   }
   .section-kicker {
-    font-size: 8px;
+    font-size: 10.5px;
     letter-spacing: 1px;
     margin-bottom: 9px;
   }
@@ -711,10 +711,10 @@
     line-height: 1.7;
   }
   .upload-zone > span:not(.upload-orbit) {
-    font-size: 12px;
+    font-size: 13px;
   }
   .upload-zone small {
-    font-size: 10px;
+    font-size: 11.5px;
     margin-top: 15px;
   }
   .quick-input-actions {
@@ -724,7 +724,7 @@
     padding-top: 12px;
   }
   .quick-input-actions button {
-    font-size: 11px;
+    font-size: 12.5px;
     min-height: 44px;
     gap: 5px;
   }
@@ -736,7 +736,7 @@
     display: none;
   }
   .intake-limit {
-    font-size: 11px;
+    font-size: 12.5px;
     line-height: 1.8;
     margin-top: 9px;
   }
@@ -759,7 +759,7 @@
     height: 15px;
   }
   .stat-name {
-    font-size: 9px;
+    font-size: 11px;
     line-height: 1.7;
     gap: 0;
     order: 2;
@@ -797,7 +797,7 @@
     z-index: 2;
   }
   .private-label {
-    font-size: 7px;
+    font-size: 10px;
     letter-spacing: 0.8px;
   }
   .privacy-feature-top > svg {
@@ -859,7 +859,7 @@
     z-index: 2;
   }
   .privacy-feature p {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.9;
     max-width: 78%;
     position: relative;
@@ -867,7 +867,7 @@
     margin-bottom: 20px;
   }
   .privacy-feature > a {
-    font-size: 12px;
+    font-size: 13px;
     padding-top: 15px;
     z-index: 2;
     position: relative;
@@ -880,7 +880,7 @@
     font-size: 21px;
   }
   .muted-label {
-    font-size: 7px;
+    font-size: 10px;
   }
   .next-step-list > a {
     min-height: 84px;
@@ -891,7 +891,7 @@
     font-size: 13px;
   }
   .next-step-list div > span {
-    font-size: 11px;
+    font-size: 12.5px;
     line-height: 1.8;
   }
   .next-step-number {
@@ -913,7 +913,7 @@
     height: 50px;
   }
   .circle-teaser .section-kicker {
-    font-size: 7px;
+    font-size: 10px;
     letter-spacing: 0.8px;
     max-width: 52%;
     margin: 5px 0 19px;
@@ -930,14 +930,14 @@
     margin-bottom: 16px;
   }
   .circle-teaser a {
-    font-size: 12px;
+    font-size: 13px;
   }
   .page-heading {
     margin: 5px 0 25px;
     display: block;
   }
   .page-heading .eyebrow {
-    font-size: 8px;
+    font-size: 10.5px;
     margin-bottom: 14px;
     letter-spacing: 1.1px;
   }
@@ -956,7 +956,7 @@
     margin-top: 18px;
   }
   .page-status {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .review-steps {
     gap: 10px;
@@ -965,14 +965,14 @@
     margin-bottom: 21px;
   }
   .review-steps > span {
-    font-size: 9px;
+    font-size: 11px;
     gap: 5px;
     line-height: 1.7;
   }
   .review-steps i {
     width: 19px;
     height: 19px;
-    font-size: 8px;
+    font-size: 10.5px;
   }
   .review-steps > svg {
     width: 10px;
@@ -984,7 +984,7 @@
     margin-bottom: 17px;
   }
   .document-pane-switch > button {
-    font-size: 11px;
+    font-size: 12.5px;
     gap: 6px;
     padding: 10px 7px;
     min-height: 44px;
@@ -1010,23 +1010,23 @@
     line-height: 1.8;
   }
   .document-grid .redacted-preview {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.95;
     min-height: 320px;
   }
   .document-grid .card-heading .section-kicker {
-    font-size: 8px;
+    font-size: 10.5px;
   }
   .textarea-label {
-    font-size: 12px;
+    font-size: 13px;
     flex-wrap: wrap;
     gap: 5px;
   }
   .textarea-label > span {
-    font-size: 8px;
+    font-size: 10.5px;
   }
   .input-note {
-    font-size: 11px;
+    font-size: 12.5px;
     align-items: flex-start;
     line-height: 1.8;
   }
@@ -1034,7 +1034,7 @@
     margin-top: 3px;
   }
   .text-button {
-    font-size: 12px;
+    font-size: 13px;
   }
   .scrub-summary {
     padding: 17px 14px;
@@ -1047,7 +1047,7 @@
     font-size: 13px;
   }
   .scrub-summary div > span {
-    font-size: 11px;
+    font-size: 12.5px;
   }
   .scrub-summary > svg {
     width: 20px;
@@ -1056,11 +1056,11 @@
     gap: 6px;
   }
   .redaction-tags > span {
-    font-size: 10px;
+    font-size: 11.5px;
     padding: 5px 6px;
   }
   .privacy-note {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.9;
     gap: 7px;
   }
@@ -1081,7 +1081,7 @@
     line-height: 1.7;
   }
   .consent > span > span {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.9;
     margin-top: 6px;
   }
@@ -1106,7 +1106,7 @@
     letter-spacing: -0.3px;
   }
   .processing-heading p {
-    font-size: 12px;
+    font-size: 13px;
   }
   .mode-controls {
     width: 100%;
@@ -1117,7 +1117,7 @@
     flex: 1;
     justify-content: center;
     min-height: 44px;
-    font-size: 12px;
+    font-size: 13px;
     padding: 10px 9px;
   }
   .processing-bar .extract-button {
@@ -1126,7 +1126,7 @@
     font-size: 14px;
   }
   .processing-bar .mode-help {
-    font-size: 11px;
+    font-size: 12.5px;
     line-height: 1.8;
   }
   .setup-note {
@@ -1134,7 +1134,7 @@
     gap: 8px;
   }
   .setup-note p {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.9;
   }
   .setup-note > span {
@@ -1156,10 +1156,10 @@
     font-size: 14px;
   }
   .document-loaded p {
-    font-size: 11px;
+    font-size: 12.5px;
   }
   .document-loaded div > span {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .document-loaded .icon-button {
     width: 32px;
@@ -1176,7 +1176,7 @@
     font-size: 22px;
   }
   .count-badge {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .empty-state {
     padding: 18px 6px 30px;
@@ -1201,7 +1201,7 @@
     min-height: 46px;
   }
   .empty-footnote {
-    font-size: 11px;
+    font-size: 12.5px;
     align-items: flex-start;
     max-width: 240px;
     line-height: 1.9;
@@ -1222,7 +1222,7 @@
     font-size: 13px;
   }
   .safety-note p {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.9;
   }
   .safety-note > a {
@@ -1235,10 +1235,10 @@
     font-size: 20px;
   }
   .medicine-title small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .medicine dt {
-    font-size: 12px;
+    font-size: 13px;
   }
   .medicine dd {
     font-size: 17px;
@@ -1250,12 +1250,12 @@
     font-size: 14px;
   }
   .analysis-source {
-    font-size: 11px;
+    font-size: 12.5px;
     flex-wrap: wrap;
     gap: 6px;
   }
   .analysis-source > span {
-    font-size: 9px;
+    font-size: 11px;
     margin-left: 0;
     flex-basis: 100%;
     padding-left: 22px;
@@ -1313,7 +1313,7 @@
     margin: 23px 0 0;
   }
   .circle-content .section-kicker {
-    font-size: 8px;
+    font-size: 10.5px;
   }
   .circle-content h2 {
     font-size: 40px;
@@ -1325,11 +1325,11 @@
     line-height: 1.95;
   }
   .coming-soon {
-    font-size: 11px;
+    font-size: 12.5px;
     padding-bottom: 12px;
   }
   .circle-content .text-button {
-    font-size: 12px;
+    font-size: 13px;
   }
   .circle-principles {
     gap: 14px;
@@ -1368,7 +1368,7 @@
     font-size: 14px;
   }
   footer {
-    font-size: 10px;
+    font-size: 11.5px;
     line-height: 1.9;
     gap: 9px;
     margin-top: 28px;

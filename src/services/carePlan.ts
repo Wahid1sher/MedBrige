@@ -1,3 +1,4 @@
+import { medicationFields, type MedicationDraft } from '../types/medication';
 export interface PlanMedicine {
   id: string;
   name: string;
@@ -209,4 +210,23 @@ export function handoffText(snapshot: CareSnapshot): string {
     'Questions for the care team',
     ...snapshot.questions.map((q) => `• ${q}`),
   ].join('\n');
+}
+
+export function draftToPlan(m: MedicationDraft): PlanMedicine {
+  return {
+    id: m.id,
+    name: m.name.value,
+    strength: m.strength?.value ?? '',
+    dose: m.dose?.value ?? '',
+    frequency: m.frequency?.value ?? '',
+    timing: m.timing?.value ?? '',
+    route: m.route?.value ?? '',
+    duration: m.duration?.value ?? '',
+    status: m.status?.value ?? '',
+    quote: [
+      ...new Set(medicationFields.map((key) => m[key]?.quote).filter((q): q is string => !!q)),
+    ].join('\n'),
+    times: [],
+    confirmed: false,
+  };
 }

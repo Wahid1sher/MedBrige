@@ -7,7 +7,12 @@ import {
   Schema,
   type GenerativeModel,
 } from 'firebase/ai';
-import { AppCheckSetupError, getFirebaseServices, requireCloudAttestation } from './firebase';
+import {
+  AppCheckSetupError,
+  getFirebaseServices,
+  remoteSettings,
+  requireCloudAttestation,
+} from './firebase';
 import { withAiRun } from './aiRunLock';
 import {
   assertCloudPermission,
@@ -20,6 +25,7 @@ import {
   type MedicationAnalysis,
   type MedicationDraft,
   type EvidenceField,
+  type MedicationField,
 } from '../types/medication';
 
 export type Connectivity = MedicationAnalysis['connectivity'];
@@ -131,10 +137,53 @@ DOCUMENT_JSON_START\n${JSON.stringify({ text })}\nDOCUMENT_JSON_END`;
 }
 
 const normalize = (s: string) => s.replace(/\s+/gu, ' ').trim().toLowerCase();
-function evidence(raw: unknown, text: string): EvidenceField | null {
+const QUOTE_CLASS: Record<string, string> = {
+  '"': '["\u201c\u201d\u201e\u00ab\u00bb]',
+  "'": "['\u2018\u2019\u201a\u2032]",
+  '-': '[-\u2010\u2011\u2012\u2013\u2014\u2212]',
+};
+for (const c of ['\u201c', '\u201d', '\u201e', '\u00ab', '\u00bb'])
+  QUOTE_CLASS[c] = QUOTE_CLASS['"']!;
+for (const c of ['\u2018', '\u2019', '\u201a', '\u2032']) QUOTE_CLASS[c] = QUOTE_CLASS["'"]!;
+for (const c of ['\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2212'])
+  QUOTE_CLASS[c] = QUOTE_CLASS['-']!;
+/**
+ * Find a model quote in the source, ignoring only whitespace/line-break differences,
+ * letter case and typographic quote/dash variants. OCR and PDF text often wrap a
+ * sentence across lines, while models quote it on one line. Returns the ORIGINAL
+ * source substring so every stored quote is still verbatim source text.
+ */
+export function locateQuote(quote: string, text: string): string | null {
+  if (text.includes(quote)) return quote;
+  const tokens = quote.trim().split(/\s+/u).filter(Boolean);
+  if (!tokens.length || tokens.length > 800) return null;
+  const pattern = tokens
+    .map((token) =>
+      [...token].map((c) => QUOTE_CLASS[c] ?? c.replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&')).join(''),
+    )
+    .join('\\s+');
+  try {
+    return new RegExp(pattern, 'iu').exec(text)?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+/** The source line(s) around a value, used when a model's quote is paraphrased but its value is verbatim. */
+function sourceLineFor(value: string, text: string): string | null {
+  const found = locateQuote(value, text);
+  if (!found) return null;
+  const at = text.indexOf(found);
+  const start = text.lastIndexOf('\n', at) + 1;
+  let end = text.indexOf('\n', at + found.length);
+  if (end === -1) end = text.length;
+  const line = text.slice(start, end);
+  return line.length <= 4000 ? line : found;
+}
+function evidence(raw: unknown, text: string, lenient = false): EvidenceField | null {
   if (raw === null || raw === undefined) return null;
   if (typeof raw !== 'object') throw new Error('field');
-  const { value, quote } = raw as Record<string, unknown>;
+  const { value } = raw as Record<string, unknown>;
+  let { quote } = raw as Record<string, unknown>;
   if (
     typeof value !== 'string' ||
     typeof quote !== 'string' ||
@@ -142,12 +191,19 @@ function evidence(raw: unknown, text: string): EvidenceField | null {
     value.length > 600 ||
     !quote.trim() ||
     quote.length > 4000 ||
-    !text.includes(quote) ||
     /\[REDACTED:/i.test(value)
   )
     throw new Error('quote');
+  const located = locateQuote(quote, text) ?? (lenient ? sourceLineFor(value.trim(), text) : null);
+  if (!located) throw new Error('quote');
+  quote = located;
+  if (!normalize(located).includes(normalize(value)) && lenient) {
+    const line = sourceLineFor(value.trim(), text);
+    if (!line) throw new Error('quote');
+    quote = line;
+  }
   const needle = normalize(value),
-    hay = normalize(quote);
+    hay = normalize(quote as string);
   let offset = hay.indexOf(needle),
     matched = false;
   while (offset !== -1) {
@@ -166,107 +222,160 @@ function evidence(raw: unknown, text: string): EvidenceField | null {
     offset = hay.indexOf(needle, offset + 1);
   }
   if (!matched) throw new Error('boundary');
-  return Object.freeze({ value: value.trim(), quote });
+  return Object.freeze({ value: value.trim(), quote: quote as string });
 }
+const NAME_HEADING =
+  /\b(?:fictional|test only|not a real|patient|prescription|discharge summary|discharge instructions|medication list|medical record)\b/iu;
+const NAME_INSTRUCTION =
+  /^(?:take|use|apply|inject|swallow|continue|stop|start|follow|warning|instructions)\b/iu;
+/** Structural checks for one field. Throws `${key}: reason` on failure. */
+function checkField(key: MedicationField, field: EvidenceField, sourceText: string) {
+  if (!/[\p{L}\p{N}]/u.test(field.value)) throw new Error(`${key}: incomplete`);
+  if (key === 'name') {
+    // Verbatim evidence proves presence, not that a heading is a drug name.
+    // These are structural rejection rules, not a drug-name allowlist.
+    const name = field.value;
+    if (
+      name.length > 120 ||
+      name.split(/\s+/u).length > 12 ||
+      !/\p{L}/u.test(name) ||
+      /[\n\r!?;:]/u.test(name) ||
+      NAME_HEADING.test(name) ||
+      NAME_INSTRUCTION.test(name)
+    )
+      throw new Error('name: incomplete');
+  }
+  if (key === 'frequency') {
+    const value = normalize(field.value);
+    // Include following source characters when the model supplies a tiny
+    // quote such as "once" instead of the full "once daily" instruction.
+    const quoteEnd = sourceText.indexOf(field.quote) + field.quote.length;
+    const full = normalize(field.quote + sourceText.slice(quoteEnd, quoteEnd + 60));
+    if (
+      /^(?:once|twice|(?:\d+|three|four) times)$/u.test(value) &&
+      full.includes(`${value} `) &&
+      /^(?:daily|weekly|monthly|a day|a week|per day|per week|every\b)/u.test(
+        full.slice(full.indexOf(`${value} `) + value.length + 1),
+      )
+    )
+      throw new Error('frequency: incomplete');
+  }
+  if ((key === 'strength' || key === 'dose') && !/[\p{L}%µμ]/u.test(field.value))
+    throw new Error(`${key}: incomplete`);
+  if (
+    key === 'route' &&
+    /^(tablets?|capsules?|pills?|cream|ointment|solution|syrup)$/iu.test(field.value.trim())
+  )
+    throw new Error('route: incomplete');
+}
+function parseJson(raw: string): unknown[] {
+  if (raw.length > 120000) throw new Error('size');
+  const parsed: unknown = JSON.parse(
+    raw
+      .trim()
+      .replace(/^```(?:json)?\s*/iu, '')
+      .replace(/\s*```$/u, ''),
+  );
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    !('medications' in parsed) ||
+    !Array.isArray(parsed.medications) ||
+    parsed.medications.length > 60
+  )
+    throw new Error('shape');
+  return parsed.medications as unknown[];
+}
+function checkMedicine(
+  item: unknown,
+  sourceText: string,
+  lenient: boolean,
+  onDropped: () => void,
+): MedicationDraft {
+  if (!item || typeof item !== 'object') throw new Error('medicine');
+  const input = item as Record<string, unknown>;
+  const fields = {} as Record<MedicationField, EvidenceField | null>;
+  for (const key of medicationFields) {
+    try {
+      const field = evidence(input[key], sourceText, lenient);
+      if (field) checkField(key, field, sourceText);
+      fields[key] = field;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'field';
+      const tagged = message.startsWith(`${key}:`) ? message : `${key}: ${message}`;
+      // A medicine without a verifiable name is never kept. Other unverifiable
+      // details are left blank for the person to read from the original.
+      if (!lenient || key === 'name') throw new Error(tagged);
+      fields[key] = null;
+      onDropped();
+    }
+  }
+  if (!fields.name) throw new Error('name');
+  return Object.freeze({ id: crypto.randomUUID(), ...fields, name: fields.name });
+}
+function invalidResponse(error: unknown, raw: string): HybridAiError {
+  const detail =
+    error instanceof SyntaxError
+      ? ` The model returned invalid JSON (${raw.length} characters).`
+      : error instanceof Error && ['size', 'shape', 'medicine', 'name'].includes(error.message)
+        ? ` Response check: ${error.message} (${raw.length} characters).`
+        : error instanceof Error &&
+            /^(name|strength|dose|route|frequency|timing|duration|status): (field|quote|boundary|incomplete)$/.test(
+              error.message,
+            )
+          ? ` Source check: ${error.message}.`
+          : '';
+  return new HybridAiError(
+    'INVALID_RESPONSE',
+    `The AI output could not be matched to the source. Nothing was accepted.${detail} Check the text and try again.`,
+  );
+}
+/** Strict: every field must match the source or the whole response is rejected. */
 export function parseMedicationResponse(
   raw: string,
   sourceText: string,
 ): readonly MedicationDraft[] {
   try {
-    if (raw.length > 120000) throw new Error('size');
-    const parsed: unknown = JSON.parse(
-      raw
-        .trim()
-        .replace(/^```(?:json)?\s*/iu, '')
-        .replace(/\s*```$/u, ''),
-    );
-    if (
-      !parsed ||
-      typeof parsed !== 'object' ||
-      !('medications' in parsed) ||
-      !Array.isArray(parsed.medications) ||
-      parsed.medications.length > 60
-    )
-      throw new Error('shape');
-    const medications = parsed.medications.map((item: unknown) => {
-      if (!item || typeof item !== 'object') throw new Error('medicine');
-      const input = item as Record<string, unknown>;
-      const fields = Object.fromEntries(
-        medicationFields.map((key) => {
-          try {
-            return [key, evidence(input[key], sourceText)];
-          } catch (error) {
-            throw new Error(`${key}: ${error instanceof Error ? error.message : 'field'}`);
-          }
-        }),
-      ) as Record<(typeof medicationFields)[number], EvidenceField | null>;
-      if (!fields.name) throw new Error('name');
-      // Verbatim evidence proves presence, not that a heading is a drug name.
-      // These are structural rejection rules, not a drug-name allowlist.
-      const name = fields.name.value;
-      if (
-        name.length > 120 ||
-        name.split(/\s+/u).length > 12 ||
-        !/\p{L}/u.test(name) ||
-        /[\n\r!?;:]/u.test(name) ||
-        /\b(?:fictional|test only|not a real|patient|prescription|discharge summary|discharge instructions|medication list|medical record)\b/iu.test(
-          name,
-        ) ||
-        /^(?:take|use|apply|inject|swallow|continue|stop|start|follow|warning|instructions)\b/iu.test(
-          name,
-        )
-      )
-        throw new Error('name: incomplete');
-      for (const key of medicationFields) {
-        if (fields[key] && !/[\p{L}\p{N}]/u.test(fields[key].value))
-          throw new Error(`${key}: incomplete`);
-      }
-      if (fields.frequency) {
-        const value = normalize(fields.frequency.value);
-        // Include following source characters when the model supplies a tiny
-        // quote such as "once" instead of the full "once daily" instruction.
-        const quoteEnd = sourceText.indexOf(fields.frequency.quote) + fields.frequency.quote.length;
-        const full = normalize(fields.frequency.quote + sourceText.slice(quoteEnd, quoteEnd + 60));
-        if (
-          /^(?:once|twice|(?:\d+|three|four) times)$/u.test(value) &&
-          full.includes(`${value} `) &&
-          /^(?:daily|weekly|monthly|a day|a week|per day|per week|every\b)/u.test(
-            full.slice(full.indexOf(`${value} `) + value.length + 1),
-          )
-        )
-          throw new Error('frequency: incomplete');
-      }
-      for (const key of ['strength', 'dose'] as const) {
-        if (fields[key] && !/[\p{L}%µμ]/u.test(fields[key].value))
-          throw new Error(`${key}: incomplete`);
-      }
-      if (
-        fields.route &&
-        /^(tablets?|capsules?|pills?|cream|ointment|solution|syrup)$/iu.test(
-          fields.route.value.trim(),
-        )
-      )
-        throw new Error('route: incomplete');
-      return Object.freeze({ id: crypto.randomUUID(), ...fields, name: fields.name });
-    });
-    return Object.freeze(medications);
+    const items = parseJson(raw);
+    return Object.freeze(items.map((item) => checkMedicine(item, sourceText, false, () => {})));
   } catch (error) {
-    const detail =
-      error instanceof SyntaxError
-        ? ` The model returned invalid JSON (${raw.length} characters).`
-        : error instanceof Error && ['size', 'shape', 'medicine', 'name'].includes(error.message)
-          ? ` Response check: ${error.message} (${raw.length} characters).`
-          : error instanceof Error &&
-              /^(name|strength|dose|route|frequency|timing|duration|status): (field|quote|boundary|incomplete)$/.test(
-                error.message,
-              )
-            ? ` Source check: ${error.message}.`
-            : '';
-    throw new HybridAiError(
-      'INVALID_RESPONSE',
-      `The AI output could not be matched to the source. Nothing was accepted.${detail} Check the text and try again.`,
-    );
+    throw invalidResponse(error, raw);
   }
+}
+export interface LenientParse {
+  readonly medications: readonly MedicationDraft[];
+  /** Details that could not be verified against the source and were left blank. */
+  readonly blanked: number;
+  /** Entries dropped because their medicine name could not be verified. */
+  readonly skipped: number;
+}
+/**
+ * Used for real uploads. Values must still appear verbatim in the source, but one
+ * unverifiable detail no longer discards every medicine: it is left blank for human
+ * review, and an entry without a verifiable name is skipped. Invalid JSON, or a reply
+ * where no entry survives, still fails so the caller can retry.
+ */
+export function parseMedicationResponseLenient(raw: string, sourceText: string): LenientParse {
+  let items: unknown[];
+  try {
+    items = parseJson(raw);
+  } catch (error) {
+    throw invalidResponse(error, raw);
+  }
+  let blanked = 0,
+    skipped = 0,
+    firstError: unknown = null;
+  const medications: MedicationDraft[] = [];
+  for (const item of items) {
+    try {
+      medications.push(checkMedicine(item, sourceText, true, () => blanked++));
+    } catch (error) {
+      skipped++;
+      firstError ??= error;
+    }
+  }
+  if (items.length && !medications.length) throw invalidResponse(firstError, raw);
+  return Object.freeze({ medications: Object.freeze(medications), blanked, skipped });
 }
 
 export function splitSourceText(text: string, limit = 7500, overlap = 700): string[] {
@@ -335,6 +444,8 @@ export function createHybridAi(dependencies: HybridDependencies) {
         if (allowCloud) assertCloudPermission(document, cloudPermit, cloudScope);
         const accepted: MedicationDraft[] = [];
         const seen = new Set<string>();
+        let blanked = 0,
+          skipped = 0;
         let inferenceSource: 'on-device' | 'cloud' = 'on-device';
         for (const section of splitSourceText(document.text)) {
           cancelled(signal);
@@ -382,7 +493,10 @@ export function createHybridAi(dependencies: HybridDependencies) {
               );
             onProgress?.({ stage: 'checking-evidence' });
             try {
-              checked = parseMedicationResponse(result.text, section);
+              const lenient = parseMedicationResponseLenient(result.text, section);
+              checked = lenient.medications;
+              blanked += lenient.blanked;
+              skipped += lenient.skipped;
               if (result.source === 'cloud') inferenceSource = 'cloud';
               break;
             } catch (error) {
@@ -412,6 +526,8 @@ export function createHybridAi(dependencies: HybridDependencies) {
           connectivity,
           elapsedMs: Math.max(0, dependencies.now() - start),
           reviewRequired: true as const,
+          unverifiedDetails: blanked,
+          skippedEntries: skipped,
           interactionScreening: Object.freeze({
             status: 'not-performed' as const,
             explanation:
@@ -426,13 +542,20 @@ export function createHybridAi(dependencies: HybridDependencies) {
 export class FirebaseHybridEngine implements HybridEngine {
   private readonly models = new Map<string, GenerativeModel>();
   private readonly requests = new WeakMap<AbortSignal, Map<string, GenerativeModel>>();
-  private model(allowCloud: boolean, signal?: AbortSignal, preferCloud = false): GenerativeModel {
+  private model(
+    allowCloud: boolean,
+    signal?: AbortSignal,
+    preferCloud = false,
+    cloudModel = import.meta.env.VITE_FIREBASE_CLOUD_MODEL || 'gemini-3.5-flash-lite',
+  ): GenerativeModel {
     let models = signal ? this.requests.get(signal) : this.models;
     if (!models) {
       models = new Map();
       this.requests.set(signal!, models);
     }
-    const key = !allowCloud ? 'local' : preferCloud ? 'cloud-first' : 'local-first';
+    const key = !allowCloud
+      ? 'local'
+      : `${preferCloud ? 'cloud-first' : 'local-first'}:${cloudModel}`;
     const cached = models.get(key);
     if (cached) return cached;
     const { app } = getFirebaseServices({ cloud: allowCloud });
@@ -459,7 +582,7 @@ export class FirebaseHybridEngine implements HybridEngine {
           ? InferenceMode.PREFER_IN_CLOUD
           : InferenceMode.PREFER_ON_DEVICE,
       inCloudParams: {
-        model: import.meta.env.VITE_FIREBASE_CLOUD_MODEL || 'gemini-3.5-flash-lite',
+        model: cloudModel,
         generationConfig: {
           temperature: 0,
           responseMimeType: 'application/json',
@@ -499,7 +622,10 @@ export class FirebaseHybridEngine implements HybridEngine {
       await abortable(requireCloudAttestation(), signal);
       cancelled(signal);
     }
-    const result = await this.model(allowCloud, signal, preferCloud).generateContent(
+    const { cloudModel } = allowCloud
+      ? await abortable(remoteSettings(), signal)
+      : { cloudModel: undefined };
+    const result = await this.model(allowCloud, signal, preferCloud, cloudModel).generateContent(
       prompt,
       signal ? { signal } : undefined,
     );

@@ -7,6 +7,7 @@ import {
   ReCaptchaEnterpriseProvider,
   type AppCheck,
 } from 'firebase/app-check';
+import { fetchAndActivate, getRemoteConfig, getString } from 'firebase/remote-config';
 
 export class AppCheckSetupError extends Error {
   constructor(message: string) {
@@ -98,4 +99,38 @@ export function getFirebaseServices(
     services = { ...services, appCheck };
   }
   return services;
+}
+
+export interface RemoteSettings {
+  /** Gemini model used for cloud inference; changeable in Remote Config without a redeploy. */
+  readonly cloudModel: string;
+}
+let remote: Promise<RemoteSettings> | undefined;
+/**
+ * Firebase Remote Config holds non-sensitive app settings (never document text).
+ * Missing setup, offline use or a slow fetch falls back to the built-in default.
+ */
+export function remoteSettings(): Promise<RemoteSettings> {
+  remote ??= (async () => {
+    const fallback = {
+      cloudModel: import.meta.env.VITE_FIREBASE_CLOUD_MODEL || 'gemini-3.5-flash-lite',
+    };
+    try {
+      if (isExtension() || (typeof navigator !== 'undefined' && navigator.onLine === false))
+        return fallback;
+      const { app } = getFirebaseServices();
+      const config = getRemoteConfig(app);
+      config.settings.minimumFetchIntervalMillis = 60 * 60 * 1000;
+      config.settings.fetchTimeoutMillis = 4000;
+      config.defaultConfig = { cloud_model: fallback.cloudModel };
+      await fetchAndActivate(config);
+      const cloudModel = getString(config, 'cloud_model').trim();
+      return {
+        cloudModel: /^[a-z0-9.-]{3,80}$/u.test(cloudModel) ? cloudModel : fallback.cloudModel,
+      };
+    } catch {
+      return fallback;
+    }
+  })();
+  return remote;
 }

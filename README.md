@@ -1,80 +1,76 @@
 # MedBrige
 
-**A clearer way home.** A responsive web/PWA companion for reviewing discharge instructions, building a personal care log and making a private caregiver handoff.
+**A clearer way home.** MedBrige turns a photo, PDF or Word copy of hospital discharge papers into a simple, checked medicine plan, using **Firebase AI Logic hybrid inference**: Gemini Nano reads it on-device when the browser has it, and Gemini in the cloud takes over only when it doesn't and the person allows it.
 
-**Live app:** [medbrige-portal.web.app](https://medbrige-portal.web.app/). Firebase Hosting is explicitly scoped to the `medbrige-portal` site; the older FieldBrief/Homeward hosting routes are not replaced.
+**Live app:** [medbrige-portal.web.app](https://medbrige-portal.web.app/) · **Track:** Web (Chrome) · **License:** MIT
 
-The research app targets the **Web / Chrome** track of #BuildHybridAI. Generative extraction uses **Firebase AI Logic**. Photos are decoded and scanned locally with bundled Tesseract WebAssembly; the AI interface accepts reviewed, redacted **text only**. Original photos never enter a Firebase AI prompt or Firestore.
+![Find the medicines: choose how Firebase AI reads the masked text](docs/flow-extract.jpg)
 
-## What works
+## The problem
 
-- Photo upload, rotation, local English/Spanish OCR, PDF text extraction and local OCR for scanned PDF pages.
-- Camera capture with preview, discard, permission/error handling and camera-track cleanup. Phones may use their native camera picker.
-- Editable source text, live local identifier redaction, exact outgoing preview and explicit, revocable cloud permission.
-- Firebase AI Logic `ONLY_ON_DEVICE` and consented `PREFER_ON_DEVICE` routing, SDK-reported inference source, cancellation and overlapping sections for long documents.
-- Verbatim source evidence checks, including decimal and word boundaries. Any invalid section rejects the whole result.
-- Manual source entry when local AI is unavailable. Hand-authored examples are labeled and never presented as AI output.
-- Per-medicine human review, user-entered care-team-confirmed times, daily taken/later logging, undo and filters. No dosing times are inferred.
-- Care-team questions, plain-text care notes, encrypted handoff files and explicit encrypted device saving. Imports require review again.
-- AES-GCM encryption with PBKDF2-derived keys, random salt/nonce and payload validation. Photos and original documents are excluded from saved care copies.
-- Responsive desktop navigation and mobile bottom tabs; a self-hosted offline app shell and OCR assets.
-- A local-only MV3 selected-text privacy-review extension. Its text is never auto-scraped or auto-uploaded.
-- Six prototype-inspired tabs (Today, Documents, Medicines, Schedule, Care circle and How it works), a printable GP summary, expandable privacy settings and a replayable 12-step spotlight tour. The guide covers intake, photo scanning, privacy, processing modes, local AI checks, medicine review, daily logging, encrypted handoffs and care-team questions. Back/Next, Skip, Escape and arrow keys work on desktop and phones. It never uploads files, starts AI, gives cloud consent or edits the source/care plan.
+Leaving hospital, people get a stack of instructions at the moment they are least able to read them. In one widely cited study ([Forster et al., 2003](https://pubmed.ncbi.nlm.nih.gov/12558354/)), about 1 in 5 patients had an adverse event after discharge, and about 2 in 3 of those involved medicines. Discharge papers are also some of the most private documents a person owns, so "upload it to a chatbot" is the wrong default.
 
-The tour is offered once on a fresh, empty home screen and can be replayed from the menu or header. It restores the starting screen and scroll position when finished or skipped. Only a tour-completed/skipped preference is stored; no care data is added to storage by the tour. It is unavailable during AI work, scanning, a pending photo or camera capture.
+## How it works (3 steps, one dialog)
 
-Tour targets are brought into view by scrolling the document directly, including when the app behind the modal is inert. The guide retries after route/pane changes, reserves temporary scroll room for bottom sections and never draws a highlight for a fully off-screen target. Phone/tablet cards use shorter explanations and a 320px maximum width/height. Explanation text can scroll independently while Back/Next remain visible.
+1. **Add.** Photo, camera, PDF, Word (.docx) or pasted text. Everything is read **on this device**: Tesseract WebAssembly for photos and scanned pages, pdf.js for PDFs, a built-in reader for .docx. Names, dates of birth, MRNs, phone numbers and similar identifiers are masked locally.
+2. **Extract.** The person picks how Firebase AI Logic reads the _masked text_:
+   - **On-device first, cloud if needed** (recommended): `InferenceMode.PREFER_ON_DEVICE`
+   - **On this device only**: `InferenceMode.ONLY_ON_DEVICE`, never falls back
+   - **Cloud first**: `InferenceMode.PREFER_IN_CLOUD`
 
-## Prototype workspace
+   Any cloud use needs a one-tap, per-document approval. Photos never reach a prompt. The result shows which engine actually answered, from the SDK's `inferenceSource`.
 
-The Readdy reference is recreated as six responsive workspace tabs plus a GP conversation sheet. The original privacy toggle, cloud-consent logic, local AI probe and 12-step tour implementation are preserved. On phones, four primary tabs and a More menu keep the remaining pages accessible.
+3. **Review.** Every medicine is checked against the source: each value must appear in the document. The person compares it with the original wording, taps the times their care team gave them (Morning, Midday, Evening, Bedtime or a custom time), and ticks **Checked**. Only then does it appear on **Today**, where doses can be logged.
 
-- Document selection and filters, in-memory session copies, and the original local photo/PDF intake.
-- Medicine detail panels, time-of-day filters, source-linked review, and care-team questions.
-- A grouped daily schedule, individual/bulk taken logging, undo, and in-page test reminders. Earlier dates show recorded check-ins only; no past missed doses are inferred.
-- In-memory contact cards, personal activity and editable GP observations. Adding a contact sends no invitation and grants no access. Actual handoff still uses encrypted files.
-- A printable GP sheet that includes unreviewed and paused source entries, questions and optional observations. Review before sharing.
-- Device-only reading preferences and an isolated, explicitly fictional example workspace. Example activity cannot change the real care plan.
+![Medicines: compare, pick times, tick Checked](docs/flow-medicines.jpg)
 
-Session documents, contacts and observations are cleared on refresh and are not included in encrypted care-file exports. Only the existing care snapshot is exported. Reminders work only while the schedule page remains open; there are no background notifications. No live sharing, telemetry percentages or clinical interaction screening is simulated as a working backend.
+## How Firebase is used
 
-## Screenshot layout
+| Product                              | Where                                                                     | What it does                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Firebase AI Logic** (hybrid)       | [`src/services/hybridAi.ts`](src/services/hybridAi.ts)                    | `getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), { mode, inCloudParams, onDeviceParams })` with a JSON schema for the cloud and a JSON Schema `responseConstraint` for Chrome's on-device model. `initializeDeviceModel()` shows download progress. `response.inferenceSource` is shown to the user. |
+| **App Check** (reCAPTCHA Enterprise) | [`src/services/firebase.ts`](src/services/firebase.ts)                    | Installed before any AI instance is created. Cloud-first verifies attestation _before_ any text is sent.                                                                                                                                                                                                                |
+| **Remote Config**                    | [`src/services/firebase.ts`](src/services/firebase.ts) `remoteSettings()` | Parameter `cloud_model` selects the cloud Gemini model without a redeploy. Falls back to the built-in default when offline or not set.                                                                                                                                                                                  |
+| **Hosting**                          | [`firebase.json`](firebase.json)                                          | PWA with an offline app shell (OCR models included). Patient data is never cached.                                                                                                                                                                                                                                      |
 
-The six workspace tabs now follow the supplied reference layouts, not only their colors: a wide sky hero with a right-hand intake card, a study-and-personal-log column beside three summary panels, dense document/medicine lists with narrow inspectors, the grouped schedule and catch-up example, a two-column care circle, and the flow/stack/parser layout in How it works. Original review tools live in expandable source and handoff panels so they remain available without overwhelming the main pages.
+### What makes the hybrid part robust
 
-Add document opens a keyboard-accessible native dialog with local photo/PDF intake, paste entry, masked-text review, source-linked draft results, and a completion step leading to medicine review. It never fabricates a generated plan or schedules medicines automatically. The example result is explicitly hand-authored. Existing cloud consent and privacy modes remain in place; the tour files are unchanged. All twelve spotlight targets were verified at phone size after the layout changes.
+- **Source evidence, not trust.** The model must return `{ value, quote }` for every field. Each quote is located in the document. Line breaks, case and curly quotes/dashes are ignored, because OCR and PDF text wraps sentences. The stored quote is always the _original_ source text. Values must sit on word and decimal boundaries, so `5 mg` cannot be taken from `0.5 mg`.
+- **Partial results instead of all-or-nothing.** If one detail can't be matched, it is left blank and flagged ("1 detail couldn't be matched; check the original"). Only an entry whose _name_ can't be verified is dropped. Invalid JSON gets one corrected retry in the same privacy mode.
+- **Long documents** are split into overlapping sections that fit the on-device context window. Nothing is silently truncated.
+- **No invented clock times.** AI never schedules anything. Times always come from the person.
 
-## Run
+## Run it
 
-Use Node 22.12+ (development verified on Node 26).
+Use Node 22.12+.
 
 ```sh
 npm ci
-npm run dev
+cp .env.example .env.local   # add your Firebase web config + reCAPTCHA Enterprise site key
+npm run dev                  # http://127.0.0.1:5190/
+npm test                     # 81 unit tests
+npm run build                # dist/ (PWA) and dist-extension/ (Chrome extension)
 ```
 
-Open http://127.0.0.1:5190/. The first preparation copies OCR workers, WebAssembly and language files from installed packages into `public/ocr/`. These generated files are not committed. Scanning, manual review and encrypted handoff work without Firebase credentials.
+Without Firebase config the app still works for scanning, masking and entering medicines by hand. For on-device AI use desktop Chrome with the Prompt API model available. Firebase setup: enable Firebase AI Logic (Gemini Developer API), register the web app with App Check (reCAPTCHA Enterprise), and optionally add a Remote Config string parameter `cloud_model`.
 
-For AI, copy `.env.example` to `.env.local` and supply your Firebase public web configuration and reCAPTCHA Enterprise site key. Enable Firebase AI Logic with the Gemini Developer API and register App Check for the web app. Enforce App Check in the Firebase console. Never place a service-account key or a debug token in a committed file.
+## Also included
 
-```sh
-npm test
-node tests/ocr.integration.mjs
-npm run build
-npm run preview
-```
+- Schedule, Care circle (encrypted AES-GCM handoff files for family), printable GP summary, and care-team questions.
+- A guided 12-step tour, reading and contrast options, and a fictional example workspace for demos.
+- Responsive layout from phones (bottom tabs) to 32" monitors. The interface scales up on large screens.
+- A local-only Chrome extension for reviewing selected text.
 
-`dist/` is the PWA; `dist-extension/` is the selected-text Chrome extension. To serve the app under a subpath, set `MEDBRIGE_BASE` before building. The offline cache contains build assets only, including static OCR models and the fictional example image. It never runtime-caches patient files, text, Firebase requests or AI responses.
+## Safety
 
-## Firebase and hackathon requirements
+MedBrige is a **research prototype, not a medical device**. It does not diagnose, choose treatment, check drug interactions or identify pills. OCR and masking can miss things. Every entry must be checked against the original and with a pharmacist or the care team. Use fictional documents for demos.
 
-- **Firebase AI Logic:** all generative extraction flows through the official SDK. Local OCR and deterministic validation are clearly separate.
-- **App Check:** a reCAPTCHA Enterprise provider is installed before constructing AI instances. A production site key is required for cloud fallback. A localhost-only development debug switch is available when `VITE_APPCHECK_DEBUG=true`; register the browser-generated token yourself in Firebase. It is gated out of production builds. No secret token is embedded.
-- **Web on-device model:** Chrome selects the installed Prompt API model. The code uses the Firebase on-device route, but this alone does not prove a particular Gemini Nano revision. Capture an actual **Gemini Nano 4** run on a supported judging device before claiming this requirement complete.
-- **Other Firebase products:** Auth and Firestore initialization are available, but this version deliberately uses encrypted care files for caregiver handoff. It does not claim real-time Firestore sharing or implemented account flows. Remote Config is not required by the listed rules and is not claimed.
-- **Platform:** this repository delivers responsive web/PWA and an MV3 local privacy surface. It does not contain signed native iOS/Android packages or a verified Apple Foundation Models integration.
+## Project layout
 
-Official references: [hybrid web setup](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started), [inference configuration](https://firebase.google.com/docs/ai-logic/hybrid/web/configuration-options), [App Check](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider).
+- `src/services/`: Firebase AI Logic hybrid inference, App Check, Remote Config, local OCR/PDF/Word reading, PII masking, evidence checks, encrypted care files.
+- `src/components/`: document dialog, medicines, schedule, care circle, tour.
+- `tests/`: unit tests and an OCR integration test with a synthetic scanned PDF.
+- `docs/`: screenshots, hackathon notes ([HACKATHON.md](docs/HACKATHON.md)) and verification evidence.
 
 ## Verification and limitations
 

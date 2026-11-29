@@ -152,7 +152,7 @@ export function DischargeUploader({ value, onChange, onSample, onPendingChange }
         ref={input}
         type="file"
         hidden
-        accept=".txt,.pdf,.jpg,.jpeg,.png,.webp,.bmp,text/plain,application/pdf,image/jpeg,image/png,image/webp,image/bmp"
+        accept=".txt,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.jpg,.jpeg,.png,.webp,.bmp,text/plain,application/pdf,image/jpeg,image/png,image/webp,image/bmp"
         onChange={(e) => select(e.target.files?.[0])}
       />
       <input
@@ -217,7 +217,7 @@ export function DischargeUploader({ value, onChange, onSample, onPendingChange }
             {busy ? <LoaderCircle size={26} className="spin" /> : <Plus size={26} />}
           </span>
           <strong>{busy ? 'Reading locally…' : 'Drop a document or photo'}</strong>
-          <small>JPEG, PNG, WebP, PDF or TXT · 20 MB · 12 PDF pages</small>
+          <small>Photo, PDF, Word or TXT · up to 20 MB</small>
         </button>
       )}
       <div className="import-options">

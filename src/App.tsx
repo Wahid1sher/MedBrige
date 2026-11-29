@@ -25,7 +25,6 @@ import { DocumentDialog } from './components/DocumentDialog';
 import { ConfirmNewReview } from './components/ConfirmNewReview';
 import { DischargeUploader } from './components/DischargeUploader';
 import { PiiScrubberView } from './components/PiiScrubberView';
-import { draftToPlan, MedicationSchedule } from './components/MedicationSchedule';
 import { CaregiverSync } from './components/CaregiverSync';
 import { LocalAiCheck } from './components/LocalAiCheck';
 import { AiPrivacyPanel } from './components/AiPrivacyPanel';
@@ -47,7 +46,7 @@ import {
 } from './services/hybridAi';
 import { firebaseConfigured, isExtension } from './services/firebase';
 import { useCarePlan } from './state/CarePlan';
-import { emptySnapshot } from './services/carePlan';
+import { emptySnapshot, draftToPlan } from './services/carePlan';
 import { parseMedicationResponse } from './services/hybridAi';
 import type { MedicationAnalysis } from './types/medication';
 const sample = `SYNTHETIC DOCUMENT — FICTIONAL INFORMATION ONLY
@@ -254,7 +253,7 @@ export default function App() {
     setDocumentEpoch((e) => e + 1);
     changeText('');
     setSnapshot(emptySnapshot());
-    navigate('documents');
+    openIntake();
   }
   function review(checked: boolean) {
     if (permitRef.current) revokeCloudProcessing(permitRef.current);
@@ -308,8 +307,12 @@ export default function App() {
     setRequestedPolicy(null);
     setError('');
   }
-  async function analyze() {
+  async function analyze(
+    override: { policy: AnalysisPolicy; permit: CloudPermit | null } | null = null,
+  ) {
     if (busy || localCheck.busy) return;
+    const runPolicy = override ? override.policy : policy;
+    const runPermit = override ? override.permit : permit;
     const controller = new AbortController();
     let timedOut = false;
     let lastStage: AiProgress['stage'] = 'preparing-local';
@@ -325,8 +328,8 @@ export default function App() {
     try {
       const result = await analyzeDischarge({
         document: scrubbed,
-        policy,
-        ...(permit ? { cloudPermit: permit } : {}),
+        policy: runPolicy,
+        ...(runPermit ? { cloudPermit: runPermit } : {}),
         signal: controller.signal,
         onProgress: (event) => {
           lastStage = event.stage;
@@ -347,6 +350,7 @@ export default function App() {
         }
       }
     } catch (e) {
+      intakeAnalysis.current = false;
       if (pending.current === controller)
         setError(
           controller.signal.aborted
@@ -366,6 +370,36 @@ export default function App() {
         setProgress(null);
       }
     }
+  }
+  /** The dialog's one-click path: approve cloud use for this exact masked text, then extract. */
+  function extractFromDialog(mode: AnalysisPolicy, cloudConsent: boolean) {
+    if (busy || localCheck.busy) return;
+    if (permitRef.current) revokeCloudProcessing(permitRef.current);
+    permitRef.current = null;
+    setPermit(null);
+    let nextPermit: CloudPermit | null = null;
+    if (mode !== 'local-only') {
+      if (!cloudConsent || isExtension()) {
+        setError('Allow cloud use for this masked text, or choose “On this device only”.');
+        return;
+      }
+      try {
+        nextPermit = approveCloudProcessing(
+          scrubbed,
+          true,
+          mode === 'cloud-first-with-consent' ? 'cloud-first' : 'fallback',
+        );
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Cloud use could not be approved.');
+        return;
+      }
+      permitRef.current = nextPermit;
+      setPermit(nextPermit);
+    }
+    setPolicy(mode);
+    setRequestedPolicy(null);
+    intakeAnalysis.current = true;
+    void analyze({ policy: mode, permit: nextPermit });
   }
   function sampleReview() {
     const quote1 = 'Examplemed 0.5 mg tablet. Take 1 tablet by mouth once daily. Status: Continue.';
@@ -677,36 +711,7 @@ export default function App() {
             </details>
           </>
         )}
-        {page === 'medicines' && (
-          <>
-            <MedicinesBrowser />
-            {(!example || tourOpen) && (
-              <>
-                <details
-                  className="r-workflow-drawer"
-                  open={tourOpen || location.hash === '#source-review' ? true : undefined}
-                >
-                  <summary>
-                    <FileText size={15} />
-                    Review source instructions & confirmed times
-                    <ChevronRight size={15} />
-                  </summary>
-                  <div className="r-workflow-body">
-                    <div id="source-review" className="ws-review-heading">
-                      <span className="section-kicker">COMPARE WITH THE ORIGINAL</span>
-                      <h2>Source review & confirmed times</h2>
-                      <p>
-                        Keep the original medicine review here, including manual entry and source
-                        checks.
-                      </p>
-                    </div>
-                    <MedicationSchedule analysis={analysis} sourceText={raw} />
-                  </div>
-                </details>
-              </>
-            )}
-          </>
-        )}
+        {page === 'medicines' && <MedicinesBrowser />}
         {page === 'schedule' && <SchedulePage />}
         {page === 'how-it-works' && (
           <HowItWorks
@@ -766,24 +771,34 @@ export default function App() {
         showResult={intakeView === 'result'}
         raw={raw}
         analysis={analysis}
+        isSample={raw === sample}
+        aiReady={firebaseConfigured()}
+        busy={busy}
+        progressText={progressText}
+        error={error}
         onClose={closeIntake}
         onChange={changeText}
         onPendingChange={setIntakePending}
+        onExtract={extractFromDialog}
+        onCancelExtract={() => pending.current?.abort()}
+        onSampleResult={() => {
+          intakeAnalysis.current = true;
+          sampleReview();
+        }}
+        onManual={() => {
+          closeIntake();
+          navigate('medicines');
+          requestAnimationFrame(() => window.dispatchEvent(new Event('medbrige:add-medicine')));
+        }}
         onExample={() => {
           if (raw.trim() || snapshot.medicines.length || snapshot.questions.length) {
             closeIntake();
             requestSample();
           } else changeText(sample);
         }}
-        onContinue={() => {
-          intakeAnalysis.current = true;
-          closeIntake();
-          navigate('privacy');
-        }}
         onPlan={() => {
           closeIntake();
           navigate('medicines');
-          location.hash = '#source-review';
         }}
       />
       <ConfirmNewReview
@@ -796,7 +811,8 @@ export default function App() {
           setDocumentEpoch((e) => e + 1);
           changeText(action === 'sample' ? sample : '');
           setSnapshot(emptySnapshot());
-          navigate('documents');
+          navigate('overview');
+          openIntake();
         }}
       />
       {tourOpen && <AppTour onNavigate={navigateTour} onClose={closeTour} />}

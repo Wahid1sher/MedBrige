@@ -1,4 +1,4 @@
-import { draftToPlan } from '../src/components/MedicationSchedule';
+import { draftToPlan } from '../src/services/carePlan';
 import { parseMedicationResponse } from '../src/services/hybridAi';
 import { describe, it, expect } from 'vitest';
 import {

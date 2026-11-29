@@ -11,7 +11,7 @@
   color: white;
   border-radius: 20px;
   list-style: none;
-  font-size: 12px;
+  font-size: 13px;
 }
 .ws-reading > summary::-webkit-details-marker {
   display: none;
@@ -32,7 +32,7 @@
 .ws-reading p,
 .ws-reading small {
   color: #60758f;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
   margin-block: 10px;
   display: block;
@@ -98,7 +98,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   align-items: center;
   gap: 8px;
   color: #416caa;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 1.5px;
   line-height: 1.6;
@@ -136,7 +136,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   align-items: center;
   gap: 12px;
   color: #f8fbff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
   background: #ffffff14;
   border: 1px solid #ffffff30;
@@ -233,7 +233,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
 }
 .ws-footnote {
   color: #65738b;
-  font-size: 12px !important;
+  font-size: 13px !important;
   line-height: 1.7;
   display: flex;
   gap: 8px;
@@ -256,7 +256,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   border: 1px solid #ffffff70;
   border-radius: 22px;
   background: #e7f2ffdc;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
 }
 .ws-filters {
@@ -336,7 +336,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   line-height: 1.6;
 }
 .ws-grow > small {
-  font-size: 12px;
+  font-size: 13px;
   color: #64768e;
   margin-top: 7px;
 }
@@ -353,7 +353,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
 .ws-row-top em,
 .ws-chip {
   font-style: normal;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 650;
   color: #537591;
   padding: 4px 8px;
@@ -402,7 +402,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   font-size: 14px;
 }
 .ws-add-tile span {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
 }
 .ws-document-preview > h3 {
@@ -427,7 +427,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   padding-block: 14px;
   display: grid;
   gap: 11px;
-  font-size: 12px;
+  font-size: 13px;
   color: #62748b;
 }
 .ws-fact-row > span {
@@ -437,7 +437,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   gap: 10px;
 }
 .ws-fact-row b {
-  font-size: 12px;
+  font-size: 13px;
   color: #1c3d64;
 }
 .ws-row-top {
@@ -488,7 +488,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
 .ws-two-facts small {
   display: block;
   color: #68809c;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.8px;
   margin-bottom: 7px;
@@ -637,7 +637,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   border-radius: 13px;
   color: #44658d;
   padding: 8px 12px;
-  font-size: 12px;
+  font-size: 13px;
   flex-shrink: 0;
 }
 .ws-check-row:first-of-type {
@@ -664,7 +664,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   opacity: 0.68;
 }
 .ws-check-row time {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
   width: 48px;
   flex-shrink: 0;
@@ -686,7 +686,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   background: #f0f5fc;
   width: 100%;
   padding: 13px;
-  font-size: 12px;
+  font-size: 13px;
   border-radius: 12px;
 }
 .ws-reminder-message:empty {
@@ -716,7 +716,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
 }
 .ws-contact small {
   display: block;
-  font-size: 11px;
+  font-size: 12.5px;
   color: #657b97;
   line-height: 1.6;
 }
@@ -779,7 +779,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
 .ws-activity-list small {
   display: block;
   color: #6f8096;
-  font-size: 11px;
+  font-size: 12.5px;
   margin-top: 5px;
 }
 .ws-observations {
@@ -986,7 +986,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   position: absolute;
   bottom: 0;
   left: 25%;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 650;
   letter-spacing: 1.7px;
   color: #ffffffa3;
@@ -1055,7 +1055,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
 }
 .ws-print-controls > span {
   color: #edf5ff;
-  font-size: 12px;
+  font-size: 13px;
   text-align: center;
 }
 .ws-gp-sheet {
@@ -1084,7 +1084,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
 }
 .ws-gp-sheet > header > strong {
   color: #587187;
-  font-size: 11px;
+  font-size: 12.5px;
 }
 .ws-gp-stats {
   display: grid;
@@ -1102,7 +1102,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   font-size: 26px;
 }
 .ws-gp-stats span {
-  font-size: 11px;
+  font-size: 12.5px;
   color: #61758b;
 }
 .ws-gp-sheet h2 {
@@ -1116,11 +1116,11 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
 .ws-gp-sheet table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
 }
 .ws-gp-sheet th {
-  font-size: 10px;
+  font-size: 11.5px;
   color: #6a7f95;
   font-weight: 650;
   border-bottom: 1px solid #cad9e8;
@@ -1134,7 +1134,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
 }
 .ws-gp-sheet td small {
   display: block;
-  font-size: 10px;
+  font-size: 11.5px;
   color: #6c8097;
   margin-top: 4px;
 }
@@ -1155,7 +1155,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
 .ws-gp-sheet > footer {
   margin-top: 30px;
   padding-top: 20px;
-  font-size: 10px;
+  font-size: 11.5px;
   color: #7b8da2;
   border-top: 1px solid #dce5ee;
 }
@@ -1173,7 +1173,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   min-height: 54px;
   color: #647b99;
   list-style: none;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .mobile-more > summary::-webkit-details-marker {
   display: none;
@@ -1283,7 +1283,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
     width: 100%;
   }
   .ws-example {
-    font-size: 11px;
+    font-size: 12.5px;
     gap: 8px;
     padding-inline: 11px;
   }
@@ -1331,7 +1331,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
     border-radius: 20px;
   }
   .ws-filters button {
-    font-size: 12px;
+    font-size: 13px;
     padding: 7px 13px;
   }
   .ws-day-landscape h1 {
@@ -1341,7 +1341,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
     align-items: flex-start;
   }
   .ws-day-toolbar > .ws-kicker {
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 1px;
     padding-top: 11px;
   }
@@ -1374,7 +1374,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
   }
   .ws-check-row time {
     width: 40px;
-    font-size: 11px;
+    font-size: 12.5px;
   }
   .ws-check-row strong {
     font-size: 13px;
@@ -1416,7 +1416,7 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
     width: 100%;
   }
   .ws-print-controls .button {
-    font-size: 12px;
+    font-size: 13px;
     padding-inline: 12px;
   }
   .ws-gp-sheet {
@@ -1432,12 +1432,12 @@ html[data-reading-contrast='true'] .ws-page .ws-footnote {
     padding: 12px 9px;
   }
   .ws-gp-stats span {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .ws-gp-sheet th,
   .ws-gp-sheet td {
     padding: 10px 5px;
-    font-size: 10px;
+    font-size: 11.5px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

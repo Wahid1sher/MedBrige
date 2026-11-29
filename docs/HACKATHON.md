@@ -13,14 +13,14 @@ Adults and caregivers leaving hospital need to compare long discharge packets wi
 | Credible impact              | Photos and source documents stay local; uncertain instructions stay visible; family can carry an encrypted copy               | Real local OCR fixture run; source quotes; password-protected handoff |
 | Quality of idea              | Treats privacy and source evidence as part of the product flow; uses hybrid inference only after an inspectable text boundary | Consent revocation and decimal-boundary tests                         |
 
-## Suggested five-minute demo
+## Three-minute demo video (the rules evaluate only the first 3 minutes)
 
-1. Open Documents and choose the fictional photo. Show the photo preview, rotation and local scan.
-2. Compare OCR text with the original. Show the decimal dose and locally masked identifiers.
-3. Explain private mode and demonstrate that an unavailable local model stops without cloud fallback.
-4. On a supported Chrome Nano 4 device, record a real Firebase AI Logic local result. Then show consented hybrid fallback if available. Never substitute the hand-authored example for this evidence.
-5. Review an entry, enter a synthetic time, confirm it and log a check-in on Today.
-6. Add a care-team question, export an encrypted handoff and restore it. Show that restored medicines require review again.
+1. **0:00–0:20 Problem.** Discharge papers are long, confusing and private. Show the Today screen.
+2. **0:20–0:50 Add.** Click **Add your document** and drop a fictional photo, PDF or Word file. Point out "read on this device" and the masked-details count. Open "See exactly what the AI will read" to show `[REDACTED:…]`.
+3. **0:50–1:40 Hybrid inference.** In desktop Chrome with Gemini Nano, keep **On-device first, cloud if needed**, tick the approval and press **Extract medicines**. The result card says _Read by Gemini Nano on this device_. Then repeat in a browser without the local model (or choose **Cloud first**): the same flow answers _Read by Gemini in the cloud_. One SDK, two engines, and the user sees which one answered.
+4. **1:40–2:20 Review.** Open **Review my medicines**. Show the original wording, tap **Morning**, tick **Checked**, then go to **Today** and log the dose.
+5. **2:20–2:45 Trust.** Show a medicine detail that couldn't be matched being left blank rather than guessed. Mention App Check and Remote Config (`cloud_model`).
+6. **2:45–3:00 Close.** Show the phone layout and the encrypted care-circle handoff.
 
 ## Evidence still needed before submission
 
@@ -33,7 +33,7 @@ No prize, medical benefit, hospital-readmission reduction, anonymity guarantee o
 
 ## Actual test record
 
-- 77 automated tests passed; web/PWA and MV3 extension builds passed.
+- 81 automated tests passed (77 earlier + 4 new real-upload tolerance tests); web/PWA and MV3 extension builds passed.
 - Real local OCR in Node and browser passed at 95% reported confidence on the synthetic fixture; the scanned-PDF browser path also passed.
 - Browser: source preview, local redaction, consent, reviewed times, taken logging, encrypted saving, failed password, successful restore, mandatory re-review and manual source validation passed.
 - A real Firebase cloud result was accepted with SDK-reported cloud provenance; no original photo was supplied to the model.

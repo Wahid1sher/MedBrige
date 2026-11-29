@@ -78,7 +78,7 @@
   .brand-tagline {
     display: block;
     margin: 8px 0 0 3px;
-    font-size: 11px;
+    font-size: 12.5px;
     font-weight: 400;
     letter-spacing: 0;
     color: #fff;
@@ -89,7 +89,7 @@
     margin: 0 0 12px;
   }
   .sidebar .nav-label {
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 1.5px;
     padding: 0;
@@ -140,7 +140,7 @@
     border: 1px solid #ffffff42;
     color: #fff;
     min-width: 21px;
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 550;
     text-align: center;
     padding: 1px 5px;
@@ -183,7 +183,7 @@
     flex-shrink: 0;
   }
   .sidebar-add > div {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.5;
     font-weight: 550;
     flex: 1;
@@ -222,14 +222,14 @@
   }
   .sidebar-privacy-link strong {
     display: block;
-    font-size: 11px;
+    font-size: 12.5px;
     font-weight: 600;
     line-height: 1.6;
   }
   .sidebar-privacy-link small {
     display: block;
     color: #f1f6ff;
-    font-size: 10px;
+    font-size: 11.5px;
     line-height: 1.7;
     margin-top: 3px;
   }
@@ -250,7 +250,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.1px;
   }
   .sidebar-foot i {
@@ -299,7 +299,7 @@
     flex: initial !important;
   }
   .mobile-nav .nav-copy > strong {
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 500;
     line-height: 1.4;
   }
@@ -331,7 +331,7 @@
     width: 34px;
   }
   .mobile-nav .nav-copy > strong {
-    font-size: 9px;
+    font-size: 11px;
   }
 }
 .sample-pill {
@@ -352,14 +352,14 @@
 }
 .sample-pill figcaption > span {
   display: block;
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.7;
   color: #516781;
   font-weight: 550;
 }
 .sample-pill figcaption > small {
   display: block;
-  font-size: 10px;
+  font-size: 11.5px;
   line-height: 1.7;
   color: #697589;
   margin-top: 1px;
@@ -375,17 +375,17 @@
     height: 74px;
   }
   .sample-pill figcaption > span {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .sample-pill figcaption > small {
-    font-size: 9px;
+    font-size: 11px;
     line-height: 1.6;
   }
   .page-overview .day-arc {
     height: 142px;
   }
   .dose-description {
-    font-size: 10px;
+    font-size: 11.5px;
   }
 }
 .sample-pill-stage {

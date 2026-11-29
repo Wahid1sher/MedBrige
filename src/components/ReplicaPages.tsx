@@ -140,13 +140,14 @@ function QuietNote({ children }: { children: ReactNode }) {
   );
 }
 function EmptyState({ children }: { children: ReactNode }) {
+  const { openIntake } = useWorkspace();
   return (
     <div className="r-empty">
       <FileText size={25} />
       <p>{children}</p>
-      <a href="#document-intake" className="button dark">
-        Begin with the original <ArrowRight size={15} />
-      </a>
+      <button className="button dark" onClick={openIntake}>
+        Add your document <ArrowRight size={15} />
+      </button>
     </div>
   );
 }
@@ -809,29 +810,213 @@ export function DocumentsLibrary({
   );
 }
 
+const quickTimes = [
+  { label: 'Morning', time: '08:00' },
+  { label: 'Midday', time: '12:00' },
+  { label: 'Evening', time: '18:00' },
+  { label: 'Bedtime', time: '21:00' },
+];
+const blankMedicine = { name: '', strength: '', dose: '', frequency: '', timing: '' };
+/** Add a medicine by hand: only a name is required. It is labelled as entered by you. */
+function AddMedicineForm({ onDone }: { onDone: (id: string | null) => void }) {
+  const { setDisplay } = useWorkspace();
+  const [fields, setFields] = useState(blankMedicine);
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => first.current?.focus(), []);
+  const labels: Record<keyof typeof blankMedicine, [string, string]> = {
+    name: ['Medicine name', 'e.g. Examplemed'],
+    strength: ['Strength', 'e.g. 10 mg'],
+    dose: ['Amount each time', 'e.g. 1 tablet'],
+    frequency: ['How often', 'e.g. twice daily'],
+    timing: ['Other instructions', 'e.g. with food'],
+  };
+  return (
+    <form
+      className="r-panel s-add-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const name = fields.name.trim();
+        if (!name) return;
+        const id = crypto.randomUUID();
+        const medicine: PlanMedicine = {
+          id,
+          name: name.slice(0, 120),
+          strength: fields.strength.trim(),
+          dose: fields.dose.trim(),
+          frequency: fields.frequency.trim(),
+          timing: fields.timing.trim(),
+          route: '',
+          duration: '',
+          status: '',
+          quote: 'Entered by you. Compare with your discharge papers.',
+          times: [],
+          confirmed: false,
+        };
+        setDisplay((s) =>
+          s.medicines.length >= 60 ? s : { ...s, medicines: [...s.medicines, medicine] },
+        );
+        onDone(id);
+      }}
+    >
+      <div className="s-add-head">
+        <Kicker icon={Plus}>ADD A MEDICINE</Kicker>
+        <button
+          type="button"
+          className="r-dialog-close"
+          aria-label="Close"
+          onClick={() => onDone(null)}
+        >
+          <X size={16} />
+        </button>
+      </div>
+      <p>Copy it from your discharge papers. Only the name is required.</p>
+      <div className="s-add-grid">
+        {(Object.keys(blankMedicine) as (keyof typeof blankMedicine)[]).map((key) => (
+          <label key={key} className={key === 'name' ? 's-wide' : ''}>
+            {labels[key][0]}
+            {key === 'name' && <em> (required)</em>}
+            <input
+              ref={key === 'name' ? first : undefined}
+              value={fields[key]}
+              required={key === 'name'}
+              maxLength={key === 'name' ? 120 : 300}
+              placeholder={labels[key][1]}
+              onChange={(e) => setFields({ ...fields, [key]: e.target.value })}
+            />
+          </label>
+        ))}
+      </div>
+      <div className="r-dialog-actions">
+        <button className="button dark" disabled={!fields.name.trim()}>
+          <Plus size={14} />
+          Add medicine
+        </button>
+        <button type="button" className="button secondary" onClick={() => onDone(null)}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+/** Times are always chosen by the person, never by AI. Changing them asks for a fresh check. */
+function TimePicker({
+  medicine,
+  onChange,
+}: {
+  medicine: PlanMedicine;
+  onChange: (times: string[]) => void;
+}) {
+  const [custom, setCustom] = useState('');
+  const toggle = (time: string) =>
+    onChange(
+      medicine.times.includes(time)
+        ? medicine.times.filter((t) => t !== time)
+        : [...medicine.times, time].sort().slice(0, 8),
+    );
+  return (
+    <div className="s-times">
+      <Kicker icon={Clock3}>WHEN WILL YOU TAKE IT?</Kicker>
+      <div className="s-time-buttons" role="group" aria-label={`Times for ${medicine.name}`}>
+        {quickTimes.map(({ label, time }) => (
+          <button
+            key={time}
+            aria-pressed={medicine.times.includes(time)}
+            onClick={() => toggle(time)}
+          >
+            {medicine.times.includes(time) && <Check size={13} />}
+            {label}
+            <small>{clock(time)}</small>
+          </button>
+        ))}
+      </div>
+      {medicine.times.some((t) => !quickTimes.some((q) => q.time === t)) && (
+        <div className="s-time-chips">
+          {medicine.times
+            .filter((t) => !quickTimes.some((q) => q.time === t))
+            .map((t) => (
+              <button key={t} onClick={() => toggle(t)} aria-label={`Remove ${clock(t)}`}>
+                {clock(t)} <X size={12} />
+              </button>
+            ))}
+        </div>
+      )}
+      <form
+        className="s-time-custom"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (custom && !medicine.times.includes(custom)) toggle(custom);
+          setCustom('');
+        }}
+      >
+        <label>
+          <span className="sr-only">Another time</span>
+          <input type="time" value={custom} onChange={(e) => setCustom(e.target.value)} />
+        </label>
+        <button className="button secondary" disabled={!custom || medicine.times.length >= 8}>
+          <Plus size={13} />
+          Add time
+        </button>
+      </form>
+      <small className="s-hint">
+        Use the times your doctor or pharmacist told you. As-needed medicines can stay without a
+        time.
+      </small>
+    </div>
+  );
+}
 export function MedicinesBrowser() {
   const { display, setDisplay, example } = useWorkspace();
   const [selected, setSelected] = useState(''),
-    [filter, setFilter] = useState('All');
+    [filter, setFilter] = useState('All'),
+    [adding, setAdding] = useState(false);
+  useEffect(() => {
+    const open = () => setAdding(true);
+    window.addEventListener('medbrige:add-medicine', open);
+    return () => window.removeEventListener('medbrige:add-medicine', open);
+  }, []);
   const visible = display.medicines.filter(
       (m) =>
         filter === 'All' ||
         (filter === 'As needed'
           ? /as needed|prn/i.test(`${m.status} ${m.frequency}`)
-          : m.times.some((t) => dayPart(t) === filter)),
+          : filter === 'To check'
+            ? !m.confirmed
+            : m.times.some((t) => dayPart(t) === filter)),
     ),
     active = visible.find((m) => m.id === selected) ?? visible[0];
   const entries = dueEntries(display),
     taken = entries.filter((e) => e.status === 'taken').length,
-    next = entries.find((e) => e.medicine.id === active?.id && e.status !== 'taken');
+    next = entries.find((e) => e.medicine.id === active?.id && e.status !== 'taken'),
+    toCheck = display.medicines.filter((m) => !m.confirmed).length;
+  function update(id: string, change: Partial<PlanMedicine>) {
+    setDisplay((s) => ({
+      ...s,
+      medicines: s.medicines.map((v) => (v.id === id ? { ...v, ...change } : v)),
+      checkins:
+        'times' in change
+          ? Object.fromEntries(
+              Object.entries(s.checkins).filter(([key]) => !key.includes(`:${id}:`)),
+            )
+          : s.checkins,
+    }));
+  }
+  function remove(id: string) {
+    setDisplay((s) => ({
+      ...s,
+      medicines: s.medicines.filter((v) => v.id !== id),
+      checkins: Object.fromEntries(
+        Object.entries(s.checkins).filter(([key]) => !key.includes(`:${id}:`)),
+      ),
+    }));
+  }
   function status(m: PlanMedicine) {
     return /paused|stop|hold/i.test(m.status ?? '')
       ? 'Paused'
       : /as needed|prn/i.test(`${m.status} ${m.frequency}`)
         ? 'As needed'
         : m.confirmed
-          ? 'Active'
-          : 'Needs review';
+          ? 'Checked'
+          : 'To check';
   }
   return (
     <section className="r-page">
@@ -840,28 +1025,55 @@ export function MedicinesBrowser() {
         label="YOUR MEDICINES"
         title={
           <>
-            {display.medicines.length === 5 ? 'Five names.' : 'Your medicines.'}
+            Your medicines.
             <br />
             One simple rhythm.
           </>
         }
         action={
-          <span className="r-glass-chip">
-            <Check size={13} />
-            {taken} taken today
-          </span>
+          <>
+            <span className="r-glass-chip">
+              <Check size={13} />
+              {taken} taken today
+            </span>
+            <button className="button dark s-add-button" onClick={() => setAdding(true)}>
+              <Plus size={15} />
+              Add a medicine
+            </button>
+          </>
         }
       >
-        Every instruction stays linked to the source, so you can compare the amount, wording and
-        timing.
+        Check each medicine against your papers, pick when you take it, and you’re done.
       </Intro>
       <Filters
-        options={['All', 'Morning', 'Midday', 'Evening', 'As needed']}
+        options={['All', 'To check', 'Morning', 'Midday', 'Evening', 'Night', 'As needed']}
         value={filter}
         onChange={setFilter}
-        label="Medicine time filter"
+        label="Medicine filter"
       />
       <DemoNote />
+      {adding && (
+        <AddMedicineForm
+          onDone={(id) => {
+            setAdding(false);
+            if (id) {
+              setFilter('All');
+              setSelected(id);
+            }
+          }}
+        />
+      )}
+      {display.medicines.length > 0 && toCheck > 0 && (
+        <div className="s-banner" role="status">
+          <CircleHelp size={16} />
+          <span>
+            <strong>
+              {toCheck} medicine{toCheck === 1 ? '' : 's'} to check.
+            </strong>{' '}
+            Choose one, compare it with your papers, set its times, then tick “Checked”.
+          </span>
+        </div>
+      )}
       <div className="r-page-grid">
         <div className="r-stack r-medicine-list">
           {visible.map((m) => {
@@ -873,7 +1085,15 @@ export function MedicinesBrowser() {
                 key={m.id}
                 className={`r-medicine-row ${active?.id === m.id ? 'selected' : ''}`}
                 aria-pressed={active?.id === m.id}
-                onClick={() => setSelected(m.id)}
+                onClick={() => {
+                  setSelected(m.id);
+                  if (matchMedia('(max-width: 900px)').matches)
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector('.r-selected-medicine')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                    );
+                }}
               >
                 <span className={`r-icon ${logged ? 'solid' : ''}`}>
                   {logged ? <Check size={17} /> : <Pill size={17} />}
@@ -881,16 +1101,15 @@ export function MedicinesBrowser() {
                 <span className="r-file-copy">
                   <strong>
                     {m.name}
-                    <Chip>{status(m)}</Chip>
+                    <Chip warm={!m.confirmed}>{status(m)}</Chip>
                   </strong>
                   <small>
-                    {m.strength} {m.frequency}
+                    {[m.strength, m.dose, m.frequency].filter(Boolean).join(' · ') ||
+                      'Details not found. Check your papers.'}
                   </small>
                   <span>
                     <Clock3 size={11} />
-                    {m.times.length
-                      ? m.times.map(clock).join(' and ')
-                      : m.status || 'Times not confirmed'}
+                    {m.times.length ? m.times.map(clock).join(', ') : 'No times chosen yet'}
                   </span>
                 </span>
                 <ChevronRight size={15} />
@@ -899,11 +1118,16 @@ export function MedicinesBrowser() {
           })}
           {!visible.length && (
             <Panel>
-              <EmptyState>
-                {display.medicines.length
-                  ? 'No medicines match this filter.'
-                  : 'Start with a document, then review the source instructions below.'}
-              </EmptyState>
+              {display.medicines.length ? (
+                <div className="r-empty">
+                  <p>No medicines match this filter.</p>
+                </div>
+              ) : (
+                <EmptyState>
+                  Add your discharge papers and MedBrige will find the medicines, or add one
+                  yourself.
+                </EmptyState>
+              )}
             </Panel>
           )}
           <QuietNote>
@@ -915,42 +1139,62 @@ export function MedicinesBrowser() {
         </div>
         <aside className="r-stack">
           <Panel className="r-selected-medicine">
-            <Kicker>SELECTED MEDICINE</Kicker>
-            <h2>{active?.name ?? 'A little more understanding.'}</h2>
-            <p>{active?.strength ?? 'Choose a medicine to see its source.'}</p>
+            <div data-tour="medicine-heading">
+              <Kicker>SELECTED MEDICINE</Kicker>
+              <h2>{active?.name ?? 'Choose a medicine'}</h2>
+              <p>
+                {active
+                  ? [active.strength, active.route].filter(Boolean).join(' · ') ||
+                    'Strength not found in the papers'
+                  : 'Pick one from the list to check it and choose its times.'}
+              </p>
+            </div>
             {active && (
               <>
                 <div className="r-two-boxes">
                   <div>
                     <Kicker>AMOUNT</Kicker>
-                    <strong>
-                      {active.dose || 'Not stated'}
-                      <br />
-                      {active.frequency}
-                    </strong>
+                    <strong>{active.dose || 'Not found'}</strong>
                   </div>
                   <div>
-                    <Kicker>WHEN</Kicker>
-                    <strong>{active.times.map(clock).join(' and ') || 'Not confirmed'}</strong>
+                    <Kicker>HOW OFTEN</Kicker>
+                    <strong>{active.frequency || 'Not found'}</strong>
                   </div>
                 </div>
-                <p>
-                  {active.timing || 'Read the original instructions before confirming this entry.'}
-                </p>
-                <div className="r-preview-box warm">
-                  <Kicker>TAKE CARE</Kicker>
-                  <p>
-                    For unclear instructions or missed doses, ask your pharmacist. This is a
-                    personal log, not dosing advice.
+                {(active.timing || active.duration || active.status) && (
+                  <p className="s-extra">
+                    {[active.timing, active.duration && `for ${active.duration}`, active.status]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
-                </div>
-                <details className="r-source-quote">
+                )}
+                <details className="r-source-quote" open={!active.confirmed}>
                   <summary>
                     <FileText size={12} />
                     Original wording
                   </summary>
                   <blockquote>{active.quote || 'No source quote entered.'}</blockquote>
                 </details>
+                <TimePicker
+                  medicine={active}
+                  onChange={(times) => update(active.id, { times, confirmed: false })}
+                />
+                <label className={`s-check ${active.confirmed ? 'on' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={active.confirmed}
+                    onChange={(e) => update(active.id, { confirmed: e.target.checked })}
+                  />
+                  <span>
+                    <strong>Checked</strong>
+                    <small>
+                      Matches my papers{active.times.length ? ' and the times are right' : ''}.
+                      {!active.confirmed &&
+                        active.times.length > 0 &&
+                        ' Then it appears on your day.'}
+                    </small>
+                  </span>
+                </label>
                 {next && (
                   <button
                     className="button secondary r-full"
@@ -965,41 +1209,30 @@ export function MedicinesBrowser() {
                     Record {clock(next.time)} taken
                   </button>
                 )}
-                <button
-                  className="button secondary r-full"
-                  onClick={() => {
-                    const question = `Can we review the instructions for ${active.name} ${active.strength}?`;
-                    setDisplay((s) => ({
-                      ...s,
-                      questions: s.questions.includes(question)
-                        ? s.questions
-                        : [...s.questions, question],
-                    }));
-                    location.hash = '#caregivers';
-                  }}
-                >
-                  <CircleHelp size={14} />
-                  Ask about this one
-                </button>
-                {!example && (
-                  <a href="#source-review" className="r-text-link">
-                    Review source & times <ArrowRight size={13} />
-                  </a>
-                )}
+                <div className="s-row-actions">
+                  <button
+                    className="text-button"
+                    onClick={() => {
+                      const question = `Can we review the instructions for ${active.name} ${active.strength}?`;
+                      setDisplay((s) => ({
+                        ...s,
+                        questions: s.questions.includes(question)
+                          ? s.questions
+                          : [...s.questions, question],
+                      }));
+                      location.hash = '#caregivers';
+                    }}
+                  >
+                    <CircleHelp size={14} />
+                    Ask my care team
+                  </button>
+                  <button className="text-button s-danger" onClick={() => remove(active.id)}>
+                    <Trash2 size={14} />
+                    Remove
+                  </button>
+                </div>
               </>
             )}
-          </Panel>
-          <Panel>
-            <Kicker>MEMORY AID</Kicker>
-            <p>
-              Use the times confirmed by your care team. A simple pattern can make the day easier to
-              follow.
-            </p>
-            <div className="r-chip-row">
-              <Chip>1 · Morning</Chip>
-              <Chip>2 · Midday</Chip>
-              <Chip>3 · Evening</Chip>
-            </div>
           </Panel>
         </aside>
       </div>

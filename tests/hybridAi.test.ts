@@ -359,3 +359,58 @@ it('cancels a running engine even when its provider ignores AbortSignal', async 
   controller.abort();
   await expect(pending).rejects.toMatchObject({ code: 'CANCELLED' });
 });
+
+describe('real-upload tolerance', () => {
+  // OCR and PDF text wraps sentences across lines; models quote them on one line.
+  const wrapped = 'Examplemed 0.5 mg tablet. Take 1 tablet\nby mouth   once daily.';
+  it('matches a quote across line breaks and stores the original source text', () => {
+    const data = JSON.parse(reply);
+    data.medications[0].frequency = { value: 'once daily', quote: 'by mouth once daily.' };
+    data.medications[0].dose = { value: '1 tablet', quote: 'Take 1 tablet by mouth' };
+    const [med] = parseMedicationResponse(JSON.stringify(data), wrapped);
+    expect(med!.name.quote).toBe(wrapped);
+    expect(med!.dose!.quote).toBe('Take 1 tablet\nby mouth');
+    expect(med!.frequency!.quote).toBe('by mouth   once daily.');
+  });
+  it('treats curly quotes and dashes as their plain forms', async () => {
+    const { locateQuote } = await import('../src/services/hybridAi');
+    expect(locateQuote("Don't stop - ask first", 'Don’t stop – ask first')).toBe(
+      'Don’t stop – ask first',
+    );
+    expect(locateQuote('Examplemed 20 mg', quote)).toBe(null);
+  });
+  it('keeps good medicines and blanks an unverifiable detail instead of rejecting all', async () => {
+    const { parseMedicationResponseLenient } = await import('../src/services/hybridAi');
+    const source = `${quote}\nSamplemed 10 mg tablet. Take 1 tablet every 12 hours.`;
+    const result = parseMedicationResponseLenient(
+      JSON.stringify({
+        medications: [
+          {
+            name: field('Examplemed'),
+            strength: { value: '5 mg', quote },
+            dose: field('1 tablet'),
+          },
+          { name: { value: 'Samplemed', quote: 'Samplemed 10 mg tablet, paraphrased' } },
+          { name: { value: 'Inventedmed', quote: 'Inventedmed 1 mg' } },
+        ],
+      }),
+      source,
+    );
+    expect(result.medications.map((m) => m.name.value)).toEqual(['Examplemed', 'Samplemed']);
+    expect(result.medications[0]!.strength).toBe(null);
+    expect(result.medications[1]!.name.quote).toBe(
+      'Samplemed 10 mg tablet. Take 1 tablet every 12 hours.',
+    );
+    expect(result.blanked).toBe(1);
+    expect(result.skipped).toBe(1);
+  });
+  it('still fails when no entry can be verified, so the caller retries', async () => {
+    const { parseMedicationResponseLenient } = await import('../src/services/hybridAi');
+    expect(() =>
+      parseMedicationResponseLenient(
+        '{"medications":[{"name":{"value":"Missing","quote":"Missing"}}]}',
+        quote,
+      ),
+    ).toThrow(/matched/);
+  });
+});

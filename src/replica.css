@@ -9,7 +9,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 750;
   letter-spacing: 1.5px;
   line-height: 1.5;
@@ -44,13 +44,13 @@
 }
 .r-panel p {
   color: #7c879b;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.75;
   margin: 12px 0;
 }
 .r-panel small {
   color: #8b95a7;
-  font-size: 10px;
+  font-size: 11.5px;
   line-height: 1.7;
 }
 .r-stack {
@@ -102,7 +102,7 @@
   flex-shrink: 0;
 }
 .r-intro-actions > .r-example {
-  font-size: 10px;
+  font-size: 11.5px;
   opacity: 0.9;
   min-height: 30px;
   padding: 5px 10px;
@@ -120,7 +120,7 @@
 .r-page .button {
   min-height: 43px;
   padding: 10px 19px;
-  font-size: 12px;
+  font-size: 13px;
   border-radius: 25px;
   gap: 9px;
   line-height: 1.3;
@@ -148,7 +148,7 @@
   border-radius: 30px;
   color: #f2f8ff;
   padding: 8px 14px;
-  font-size: 10px;
+  font-size: 11.5px;
   line-height: 1.5;
   display: inline-flex;
   align-items: center;
@@ -164,7 +164,7 @@
   background: #ffffff17;
   color: white;
   padding: 8px 14px;
-  font-size: 12px;
+  font-size: 13px;
   min-height: 36px;
 }
 .r-switch {
@@ -201,7 +201,7 @@
   border-radius: 20px;
   background: #fafdff;
   color: #66738a;
-  font-size: 11px;
+  font-size: 12.5px;
   padding: 8px 15px;
   min-height: 33px;
 }
@@ -217,7 +217,7 @@
   margin: -7px 0 16px;
   border-radius: 8px;
   color: #e3f0ff;
-  font-size: 10px;
+  font-size: 11.5px;
   line-height: 1.6;
 }
 .r-chip {
@@ -226,7 +226,7 @@
   gap: 5px;
   background: #e3f3ff;
   color: #48709d;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 450;
   line-height: 1.4;
   border-radius: 12px;
@@ -244,7 +244,7 @@
   gap: 7px;
 }
 .r-muted {
-  font-size: 12px;
+  font-size: 13px;
   color: #7b879b;
   line-height: 1.7;
 }
@@ -252,7 +252,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 10px !important;
+  font-size: 11.5px !important;
   line-height: 1.7;
   color: #8491a7;
   margin: 15px 0 0 !important;
@@ -267,7 +267,7 @@
   gap: 6px;
   color: #315bd1;
   background: transparent;
-  font-size: 11px;
+  font-size: 12.5px;
   padding: 9px 0 2px;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -312,7 +312,7 @@
   max-width: 410px;
   margin: 16px auto 20px;
   color: #7c879b;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.75;
 }
 .r-quiet-note {
@@ -322,7 +322,7 @@
   background: #fffbec;
   border-radius: 14px;
   padding: 16px;
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.75;
   color: #7a8595;
 }
@@ -332,7 +332,7 @@
   margin-top: 2px;
 }
 .r-quiet-note strong {
-  font-size: 12px;
+  font-size: 13px;
   color: #4a4f5b;
   font-weight: 550;
 }
@@ -355,11 +355,11 @@
   justify-content: space-between;
   gap: 12px;
   margin: 12px 0 7px;
-  font-size: 10px;
+  font-size: 11.5px;
   color: #7c879b;
 }
 .r-progress-label strong {
-  font-size: 10px;
+  font-size: 11.5px;
   color: #315bd1;
   font-weight: 500;
 }
@@ -375,12 +375,12 @@
 .r-page table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 12.5px;
 }
 .r-page th {
   text-align: left;
   color: #8692a7;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.7px;
   font-weight: 550;
   padding: 13px 0;
@@ -388,7 +388,7 @@
 }
 .r-page td {
   color: #7c879b;
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.65;
   padding: 13px 14px 13px 0;
   border-bottom: 1px solid #e5edf6;
@@ -411,7 +411,7 @@
 }
 .r-day-toolbar > .r-kicker {
   color: #bed7ff;
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 2px;
 }
 .r-day-hero {
@@ -457,7 +457,7 @@
   align-items: center;
   gap: 25px;
   color: #d9ecff;
-  font-size: 11px;
+  font-size: 12.5px;
 }
 .r-engine-labels > span {
   display: flex;
@@ -504,7 +504,7 @@
   border-radius: 30px;
   padding: 10px 17px;
   color: #354762;
-  font-size: 11px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 .r-horizon > span > i {
@@ -532,7 +532,7 @@
 }
 .r-start-card > .r-kicker {
   color: #2455d3;
-  font-size: 9px;
+  font-size: 11px;
   margin-bottom: 15px;
 }
 .r-start-card h2 {
@@ -558,7 +558,7 @@
   align-items: center;
   gap: 9px;
   margin-top: 15px;
-  font-size: 11px;
+  font-size: 12.5px;
 }
 .r-home-grid {
   grid-template-columns: minmax(0, 1fr) 344px;
@@ -589,13 +589,13 @@
   justify-content: center;
   gap: 5px;
   color: #2d5ee3;
-  font-size: 10px;
+  font-size: 11.5px;
   text-decoration: underline;
   text-underline-offset: 3px;
   margin-bottom: 7px;
 }
 .r-study > small {
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-personal-log {
   border-radius: 25px;
@@ -638,7 +638,7 @@
 }
 .r-small-day-group h3 {
   text-transform: uppercase;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1.3px;
   color: #8a95a9;
   font-weight: 700;
@@ -680,24 +680,24 @@
 .r-dose-toggle time {
   width: 70px;
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: 11.5px;
   color: #8390a6;
 }
 .r-dose-toggle strong {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 450;
 }
 .r-dose-toggle small {
   display: block;
-  font-size: 10px;
+  font-size: 11.5px;
   line-height: 1.6;
   margin-top: 3px;
   color: #8b95a7;
 }
 .r-later {
   color: #7390ad;
-  font-size: 10px;
+  font-size: 11.5px;
   background: #edf6fd;
   padding: 7px 10px;
   border-radius: 16px;
@@ -726,14 +726,14 @@
 }
 .r-glance p {
   margin: 5px 0 0;
-  font-size: 11px;
+  font-size: 12.5px;
 }
 .r-glance section > .r-kicker {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1.1px;
 }
 .r-glance section > a {
-  font-size: 12px;
+  font-size: 13px;
   display: inline-flex;
   gap: 6px;
   align-items: center;
@@ -747,7 +747,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.7;
   margin-top: 20px;
 }
@@ -757,19 +757,19 @@
   margin-top: 2px;
 }
 .r-glance > .r-blue-note {
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-routing .r-progress-label {
   margin-top: 23px;
 }
 .r-routing p {
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.7;
   margin: 14px 0 12px;
 }
 .r-routing > small {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   margin-top: 10px;
 }
 .r-home-grid aside > .r-panel:last-child > h3 {
@@ -814,7 +814,7 @@
   margin-bottom: 5px;
 }
 .r-file-copy > small {
-  font-size: 11px;
+  font-size: 12.5px;
   color: #8c97a9;
   display: block;
   margin-bottom: 8px;
@@ -826,7 +826,7 @@
   flex-wrap: wrap;
   gap: 7px;
   color: #8b97aa;
-  font-size: 10px;
+  font-size: 11.5px;
   line-height: 1.6;
 }
 .r-file-copy .r-chip-row {
@@ -858,12 +858,12 @@
   background: #fafdff;
 }
 .r-add-document-tile > strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 .r-add-document-tile > small {
   color: #8c99ac;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-file-preview {
   padding: 26px;
@@ -873,7 +873,7 @@
   margin: 14px 0 3px;
 }
 .r-file-preview > p {
-  font-size: 10px;
+  font-size: 11.5px;
   margin: 0 0 19px;
 }
 .r-preview-box {
@@ -883,7 +883,7 @@
   margin: 16px 0;
 }
 .r-preview-box .r-kicker {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1.2px;
 }
 .r-preview-box pre {
@@ -892,13 +892,13 @@
   max-height: 230px;
   overflow-y: auto;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   color: #7c879b;
   line-height: 1.8;
   margin: 11px 0 0;
 }
 .r-preview-box p {
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.8;
   margin: 9px 0 0;
 }
@@ -916,7 +916,7 @@
 }
 .r-facts {
   margin: 20px 0;
-  font-size: 10px;
+  font-size: 11.5px;
   color: #8592a7;
 }
 .r-facts > div {
@@ -931,7 +931,7 @@
   text-align: right;
 }
 .r-file-preview > .r-footnote {
-  font-size: 9px !important;
+  font-size: 11px !important;
 }
 .r-medicine-list {
   gap: 11px;
@@ -942,7 +942,7 @@
   padding: 19px 20px;
 }
 .r-medicine-row .r-file-copy > small {
-  font-size: 12px;
+  font-size: 13px;
   margin-bottom: 5px;
 }
 .r-selected-medicine > h2 {
@@ -965,20 +965,20 @@
   min-width: 0;
 }
 .r-two-boxes .r-kicker {
-  font-size: 8px;
+  font-size: 10.5px;
   letter-spacing: 1.1px;
 }
 .r-two-boxes strong {
   display: block;
   color: #293850;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.65;
   margin-top: 7px;
   overflow-wrap: anywhere;
 }
 .r-source-quote {
-  font-size: 10px;
+  font-size: 11.5px;
   margin: 16px 0;
   color: #8592a7;
 }
@@ -989,7 +989,7 @@
   min-height: 30px;
 }
 .r-source-quote blockquote {
-  font-size: 11px;
+  font-size: 12.5px;
   color: #647991;
   background: #f1f6fd;
   padding: 12px;
@@ -1024,11 +1024,11 @@
 }
 .r-catchup > header .r-kicker {
   color: #a58420;
-  font-size: 8px;
+  font-size: 10.5px;
 }
 .r-catchup > header small {
   display: block;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-catchup > div {
   padding: 16px;
@@ -1048,11 +1048,11 @@
 }
 .r-catchup article strong {
   display: block;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 450;
 }
 .r-catchup article small {
-  font-size: 10px;
+  font-size: 11.5px;
   display: block;
 }
 .r-catchup article .r-icon {
@@ -1067,7 +1067,7 @@
   border: 1px solid #0d172e;
   border-radius: 16px;
   padding: 7px 11px;
-  font-size: 9px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .r-outline-small {
@@ -1076,7 +1076,7 @@
   border: 1px solid #d9e6f5;
   border-radius: 16px;
   padding: 7px 11px;
-  font-size: 9px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .r-catchup > div > .r-chip-row {
@@ -1089,7 +1089,7 @@
   gap: 20px;
 }
 .r-schedule-summary header p {
-  font-size: 12px;
+  font-size: 13px;
   margin: 8px 0 2px;
 }
 .r-schedule-summary header p > strong {
@@ -1111,7 +1111,7 @@
 }
 .r-day-count .r-kicker {
   color: #a58420;
-  font-size: 8px;
+  font-size: 10.5px;
   letter-spacing: 0.9px;
 }
 .r-day-count b {
@@ -1137,10 +1137,10 @@
   min-height: 56px;
 }
 .r-week small {
-  font-size: 9px;
+  font-size: 11px;
 }
 .r-week strong {
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1;
   font-weight: 500;
 }
@@ -1179,23 +1179,23 @@
 .r-day-group header small {
   display: block;
   margin-top: 2px;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-next-reminder h2 {
   font-size: 28px;
   margin: 11px 0 4px;
 }
 .r-next-reminder > strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: #39465d;
 }
 .r-next-reminder > p {
-  font-size: 11px;
+  font-size: 12.5px;
   margin: 5px 0 14px;
 }
 .r-reminders > p {
-  font-size: 11px;
+  font-size: 12.5px;
 }
 .r-toggle {
   background: transparent;
@@ -1220,7 +1220,7 @@
   background: #f1f6fd;
   border-radius: 10px;
   padding: 8px 10px;
-  font-size: 10px;
+  font-size: 11.5px;
   color: #8996aa;
   margin-top: 6px;
 }
@@ -1231,7 +1231,7 @@
   flex: 1;
 }
 .r-reminder-time small {
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-reminder-status:empty {
   display: none;
@@ -1255,7 +1255,7 @@
   color: #305686;
   background: #eef7ff;
   border-radius: 12px;
-  font-size: 12px;
+  font-size: 13px;
   padding: 13px;
   margin: 0 0 18px;
   line-height: 1.7;
@@ -1267,7 +1267,7 @@
 .r-circle-summary > .r-chip-row .r-chip {
   background: #f1f6fd;
   color: #8a96a9;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-contact-grid {
   display: grid;
@@ -1291,7 +1291,7 @@
   font-weight: 500;
 }
 .r-contact-card header p {
-  font-size: 10px;
+  font-size: 11.5px;
   margin: 2px 0 0;
 }
 .r-avatar {
@@ -1300,7 +1300,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 13px;
   flex-shrink: 0;
 }
 .r-avatar.tone-0 {
@@ -1316,14 +1316,14 @@
   color: white;
 }
 .r-contact-card > p {
-  font-size: 11px;
+  font-size: 12.5px;
   margin: 17px 0 8px;
 }
 .r-contact-card > small {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-contact-card > small > i {
   width: 5px;
@@ -1350,13 +1350,13 @@
   border-radius: 50%;
 }
 .r-add-person > strong {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 500;
   color: #64758d;
 }
 .r-add-person > small {
   color: #8d9aab;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-share-circle > div:not(.r-kicker) {
   display: flex;
@@ -1374,11 +1374,11 @@
   color: #8996aa;
   border-radius: 12px;
   padding: 15px;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1.6px;
 }
 .r-share-circle small {
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-activity {
   margin-top: 12px;
@@ -1395,7 +1395,7 @@
   border-radius: 10px;
 }
 .r-activity p {
-  font-size: 11px;
+  font-size: 12.5px;
   margin: 0 0 5px;
   line-height: 1.7;
 }
@@ -1405,7 +1405,7 @@
 }
 .r-activity small {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
 }
 .r-checklist {
   list-style: none;
@@ -1418,7 +1418,7 @@
   gap: 10px;
   color: #8290a5;
   padding: 6px 0;
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.6;
 }
 .r-checklist > li > svg {
@@ -1442,7 +1442,7 @@
   border-radius: 12px;
   background: #f1f6fd;
   padding: 13px;
-  font-size: 12px;
+  font-size: 13px;
   color: #4b607c;
   resize: vertical;
 }
@@ -1462,7 +1462,7 @@
   gap: 12px;
   padding: 9px 0;
   border-bottom: 1px solid #e3edf7;
-  font-size: 12px;
+  font-size: 13px;
   color: #7d8ca2;
 }
 
@@ -1499,16 +1499,16 @@
 .r-decision h3 {
   display: flex;
   gap: 7px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 550;
   margin: 0 0 4px;
 }
 .r-decision h3 small {
   color: #96a2b4;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-decision article p {
-  font-size: 10px;
+  font-size: 11.5px;
   line-height: 1.65;
   margin: 0;
 }
@@ -1525,7 +1525,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 11.5px;
   margin: 9px 0;
   gap: 10px;
   color: #8794a9;
@@ -1546,14 +1546,14 @@
 }
 .r-routing-legend strong {
   color: #536984;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 500;
   text-align: right;
 }
 .r-routing-big > small {
   display: block;
   margin-top: 17px;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-boundaries .r-checklist {
   margin: 12px 0;
@@ -1593,7 +1593,7 @@
   max-width: 600px;
 }
 .r-parser .r-panel-topline p {
-  font-size: 11px;
+  font-size: 12.5px;
 }
 .r-parser th:first-child {
   width: 105px;
@@ -1609,7 +1609,7 @@
 }
 .r-limitations > .r-kicker {
   color: #a88720;
-  font-size: 9px;
+  font-size: 11px;
 }
 .r-limitations ul {
   display: grid;
@@ -1620,7 +1620,7 @@
   padding: 0;
   margin: 12px 0 0;
   color: #8792a3;
-  font-size: 10px;
+  font-size: 11.5px;
   line-height: 1.7;
 }
 .r-limitations li::before {
@@ -1643,7 +1643,7 @@
   color: #2453cb;
 }
 .r-impact-grid p {
-  font-size: 10px;
+  font-size: 11.5px;
   margin: 5px 0 0;
 }
 .r-last-step {
@@ -1660,7 +1660,7 @@
   margin-top: 0;
 }
 .r-last-step p {
-  font-size: 11px;
+  font-size: 12.5px;
   margin-bottom: 0;
 }
 .r-last-step > .r-chip-row {
@@ -1681,7 +1681,7 @@
   padding: 19px 23px;
   list-style: none;
   color: #5d7594;
-  font-size: 12px;
+  font-size: 13px;
   min-height: 54px;
 }
 .r-workflow-drawer > summary > svg:last-child {
@@ -1742,14 +1742,14 @@
 }
 .r-dialog > p {
   color: #8190a5;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.8;
   margin: 0 0 23px;
   max-width: 440px;
 }
 .r-dialog > .r-kicker {
   color: #2455d3;
-  font-size: 10px;
+  font-size: 11.5px;
   padding-right: 25px;
 }
 .r-dialog-close {
@@ -1772,7 +1772,7 @@
 }
 .r-dialog .button {
   min-height: 44px;
-  font-size: 12px;
+  font-size: 13px;
   padding: 11px 17px;
   gap: 8px;
   border-radius: 25px;
@@ -1790,7 +1790,7 @@
   align-items: center;
   gap: 9px;
   color: #8491a7;
-  font-size: 10px;
+  font-size: 11.5px;
   margin-top: 21px;
 }
 .r-modal-intake .intake-card {
@@ -1822,13 +1822,13 @@
   margin: 0;
 }
 .r-modal-intake .upload-zone strong {
-  font-size: 12px;
+  font-size: 13px;
   color: #4f6682;
   font-weight: 450;
 }
 .r-modal-intake .upload-zone > span {
   color: #8b9aaf;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-modal-intake .upload-icon {
   background: #fafdff;
@@ -1842,12 +1842,12 @@
 }
 .r-modal-intake .intake-actions .button {
   min-height: 35px;
-  font-size: 10px;
+  font-size: 11.5px;
   padding: 8px 13px;
 }
 .r-modal-intake .textarea-label {
   color: #7d8fa6;
-  font-size: 11px;
+  font-size: 12.5px;
   margin-top: 16px;
 }
 .r-modal-intake textarea {
@@ -1856,7 +1856,7 @@
   border-radius: 15px;
   min-height: 145px;
   padding: 14px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .r-modal-file {
   display: flex;
@@ -1872,13 +1872,13 @@
 }
 .r-modal-file strong {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: #526680;
 }
 .r-modal-file small {
   display: block;
-  font-size: 10px;
+  font-size: 11.5px;
   color: #8a99ae;
   margin-top: 4px;
 }
@@ -1892,7 +1892,7 @@
   padding: 12px;
 }
 .r-modal-text summary {
-  font-size: 11px;
+  font-size: 12.5px;
   color: #556f90;
 }
 .r-modal-text pre {
@@ -1917,12 +1917,12 @@
   justify-content: space-between;
   gap: 12px;
   padding-top: 12px;
-  font-size: 12px;
+  font-size: 13px;
   color: #455c7a;
 }
 .r-result-medicines small {
   color: #91a1b7;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .r-contact-dialog form {
   display: flex;
@@ -1933,7 +1933,7 @@
   width: 100%;
   display: grid;
   gap: 7px;
-  font-size: 12px;
+  font-size: 13px;
   color: #7387a2;
 }
 .r-contact-dialog input {
@@ -1962,7 +1962,7 @@
   display: none;
 }
 .page-content > footer {
-  font-size: 10px;
+  font-size: 11.5px;
   opacity: 0.7;
   margin-top: 30px;
 }
@@ -2062,7 +2062,7 @@
     font-size: 14px;
   }
   .r-day-copy > p:first-child {
-    font-size: 12px;
+    font-size: 13px;
   }
   .r-start-card {
     padding: 25px;
@@ -2077,7 +2077,7 @@
     max-width: 480px;
   }
   .r-intro > div > p {
-    font-size: 12px;
+    font-size: 13px;
   }
   .r-panel {
     padding: 22px;
@@ -2086,7 +2086,7 @@
     padding: 22px;
   }
   .r-engine-labels {
-    font-size: 10px;
+    font-size: 11.5px;
     gap: 15px;
   }
   .r-study > p {
@@ -2108,7 +2108,7 @@
     font-size: 43px;
   }
   .r-intro > div > p {
-    font-size: 12px;
+    font-size: 13px;
   }
   .r-intro-actions {
     max-width: 235px;
@@ -2130,7 +2130,7 @@
     font-size: 13px;
   }
   .r-day-copy > p:first-child {
-    font-size: 12px;
+    font-size: 13px;
   }
   .r-start-card {
     padding: 24px;
@@ -2149,7 +2149,7 @@
     display: none;
   }
   .r-engine-labels {
-    font-size: 9px;
+    font-size: 11px;
     gap: 12px;
   }
   .r-how-grid {
@@ -2241,11 +2241,11 @@
     gap: 10px;
   }
   .r-day-toolbar > .r-kicker {
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 1.2px;
   }
   .r-example {
-    font-size: 10px;
+    font-size: 11.5px;
     padding: 7px 10px;
     gap: 8px;
     max-width: 180px;
@@ -2268,7 +2268,7 @@
     margin-bottom: 23px;
   }
   .r-day-copy > p:first-child {
-    font-size: 12px;
+    font-size: 13px;
     margin: 0 0 15px;
   }
   .r-day-copy > p {
@@ -2277,7 +2277,7 @@
     margin-bottom: 27px;
   }
   .r-engine-labels {
-    font-size: 9px;
+    font-size: 11px;
     gap: 14px;
   }
   .r-engine-labels svg {
@@ -2306,7 +2306,7 @@
   }
   .r-horizon > span {
     padding: 8px 13px;
-    font-size: 10px;
+    font-size: 11.5px;
     bottom: 2px;
   }
   .r-start-card {
@@ -2348,14 +2348,14 @@
     border-radius: 10px;
   }
   .r-file-copy > strong {
-    font-size: 12px;
+    font-size: 13px;
     gap: 6px;
   }
   .r-file-copy > small {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .r-file-copy > span:not(.r-chip-row) {
-    font-size: 9px;
+    font-size: 11px;
   }
   .r-file-row > svg,
   .r-medicine-row > svg {
@@ -2363,7 +2363,7 @@
     flex-shrink: 0;
   }
   .r-chip {
-    font-size: 8px;
+    font-size: 10.5px;
   }
   .r-filters {
     gap: 6px;
@@ -2371,7 +2371,7 @@
   }
   .r-filters button {
     min-height: 36px;
-    font-size: 10px;
+    font-size: 11.5px;
     padding: 8px 12px;
   }
   .r-medicine-row {
@@ -2392,17 +2392,17 @@
     width: 17px;
   }
   .r-day-count .r-kicker {
-    font-size: 6px;
+    font-size: 10px;
     letter-spacing: 0.5px;
   }
   .r-schedule-summary header p {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .r-schedule-summary header p > strong {
     font-size: 28px;
   }
   .r-schedule-summary header small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .r-week {
     gap: 4px;
@@ -2422,7 +2422,7 @@
     align-items: stretch;
   }
   .r-share-circle > div > span {
-    font-size: 8px;
+    font-size: 10.5px;
     line-height: 1.7;
   }
   .r-personal-log {
@@ -2437,20 +2437,20 @@
   }
   .r-dose-toggle time {
     width: 48px;
-    font-size: 9px;
+    font-size: 11px;
   }
   .r-dose-toggle strong {
-    font-size: 11px;
+    font-size: 12.5px;
     line-height: 1.6;
   }
   .r-dose-toggle small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .r-dose-row {
     gap: 5px;
   }
   .r-later {
-    font-size: 9px;
+    font-size: 11px;
     padding: 7px;
   }
   .r-small-day-group > header {
@@ -2461,7 +2461,7 @@
     flex-wrap: wrap;
   }
   .r-day-group > header .r-chip {
-    font-size: 8px;
+    font-size: 10.5px;
   }
   .r-catchup {
     padding: 0;
@@ -2471,10 +2471,10 @@
     padding: 17px;
   }
   .r-catchup > header h3 {
-    font-size: 11px;
+    font-size: 12.5px;
   }
   .r-catchup > header small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .r-how .r-panel-topline {
     flex-direction: column;
@@ -2495,10 +2495,10 @@
     margin: 0;
   }
   .r-decision article h3 {
-    font-size: 11px;
+    font-size: 12.5px;
   }
   .r-decision article p {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .r-parser .r-table-wrap {
     margin-top: 15px;
@@ -2524,7 +2524,7 @@
     padding: 0 12px 15px;
   }
   .r-workflow-drawer > summary {
-    font-size: 11px;
+    font-size: 12.5px;
     padding: 17px;
   }
   .r-dialog {
@@ -2537,7 +2537,7 @@
     font-size: 21px;
   }
   .r-dialog > p {
-    font-size: 11px;
+    font-size: 12.5px;
     padding-right: 3px;
   }
   .r-dialog-close {
@@ -2548,18 +2548,18 @@
     gap: 8px;
   }
   .r-dialog .button {
-    font-size: 11px;
+    font-size: 12.5px;
     padding: 10px 13px;
     min-height: 43px;
   }
   .r-dialog .r-checklist li {
-    font-size: 10px;
+    font-size: 11.5px;
   }
   .r-result-medicines {
     padding: 14px;
   }
   .r-result-medicines > div:not(.r-kicker) {
-    font-size: 11px;
+    font-size: 12.5px;
   }
 }
 html[data-reading-large='true'] .r-panel p,
