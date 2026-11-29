@@ -464,3 +464,46 @@ describe('word-boundary evidence', () => {
     expect(() => parseMedicationResponse(cut, quote)).toThrow();
   });
 });
+describe('duplicate mentions', () => {
+  const src =
+    'START taking: Acetaminophen (TYLENOL EXTRA STRENGTH)\nYou can take tylenol 500mg every 6-8 hours for pain\nPick up: Acetaminophen\nExamplemed 5 mg daily\nExamplemed 10 mg daily';
+  const f = (value: string, quote: string) => ({ value, quote });
+  const draft = (
+    name: [string, string],
+    strength?: [string, string],
+    frequency?: [string, string],
+  ) =>
+    ({
+      id: crypto.randomUUID(),
+      name: f(...name),
+      strength: strength ? f(...strength) : null,
+      dose: null,
+      route: null,
+      frequency: frequency ? f(...frequency) : null,
+      timing: null,
+      duration: null,
+      status: null,
+    }) as never;
+  it('merges repeated mentions of one medicine and keeps conflicting strengths apart', async () => {
+    const { mergeDuplicateMedicines } = await import('../src/services/hybridAi');
+    const merged = mergeDuplicateMedicines([
+      draft(['Acetaminophen (TYLENOL EXTRA STRENGTH)', 'Acetaminophen (TYLENOL EXTRA STRENGTH)']),
+      draft(
+        ['tylenol', 'tylenol 500mg'],
+        ['500mg', 'tylenol 500mg'],
+        ['every 6-8 hours', 'every 6-8 hours'],
+      ),
+      draft(['Acetaminophen', 'Pick up: Acetaminophen']),
+      draft(['Examplemed', 'Examplemed 5 mg'], ['5 mg', 'Examplemed 5 mg']),
+      draft(['Examplemed', 'Examplemed 10 mg'], ['10 mg', 'Examplemed 10 mg']),
+    ]);
+    expect(src).toBeTruthy();
+    expect(
+      merged.map((m) => `${m.name.value}|${m.strength?.value ?? ''}|${m.frequency?.value ?? ''}`),
+    ).toEqual([
+      'Acetaminophen (TYLENOL EXTRA STRENGTH)|500mg|every 6-8 hours',
+      'Examplemed|5 mg|',
+      'Examplemed|10 mg|',
+    ]);
+  });
+});

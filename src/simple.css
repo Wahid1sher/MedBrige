@@ -530,3 +530,19 @@ html {
 .s-time-buttons button small {
   white-space: nowrap;
 }
+/* "Mark as checked" button: dark until pressed, then the calm green of a checked medicine. */
+.s-check-button {
+  margin: 16px 0 6px;
+  min-height: 48px;
+  justify-content: center;
+  gap: 8px;
+}
+.s-check-button.on {
+  background: #effaf4;
+  border: 1px solid #9fd8bd;
+  color: #1f6b4c;
+}
+.s-suggested {
+  margin: 4px 0 10px;
+  color: #2f5d9e;
+}

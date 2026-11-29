@@ -916,6 +916,12 @@ function TimePicker({
   return (
     <div className="s-times">
       <Kicker icon={Clock3}>WHEN WILL YOU TAKE IT?</Kicker>
+      {medicine.suggested && medicine.times.length > 0 && (
+        <p className="s-hint s-suggested">
+          Suggested from “{medicine.frequency}”. Tap a time to change it, or use the times your care
+          team gave you.
+        </p>
+      )}
       <div className="s-time-buttons" role="group" aria-label={`Times for ${medicine.name}`}>
         {quickTimes.map(({ label, time }) => (
           <button
@@ -1070,7 +1076,7 @@ export function MedicinesBrowser() {
             <strong>
               {toCheck} medicine{toCheck === 1 ? '' : 's'} to check.
             </strong>{' '}
-            Choose one, compare it with your papers, set its times, then tick “Checked”.
+            Choose one, compare it with your papers, check its times, then press “Mark as checked”.
           </span>
         </div>
       )}
@@ -1177,24 +1183,23 @@ export function MedicinesBrowser() {
                 </details>
                 <TimePicker
                   medicine={active}
-                  onChange={(times) => update(active.id, { times, confirmed: false })}
+                  onChange={(times) =>
+                    update(active.id, { times, suggested: false, confirmed: false })
+                  }
                 />
-                <label className={`s-check ${active.confirmed ? 'on' : ''}`}>
-                  <input
-                    type="checkbox"
-                    checked={active.confirmed}
-                    onChange={(e) => update(active.id, { confirmed: e.target.checked })}
-                  />
-                  <span>
-                    <strong>Checked</strong>
-                    <small>
-                      Matches my papers{active.times.length ? ' and the times are right' : ''}.
-                      {!active.confirmed &&
-                        active.times.length > 0 &&
-                        ' Then it appears on your day.'}
-                    </small>
-                  </span>
-                </label>
+                <button
+                  className={`button r-full s-check-button ${active.confirmed ? 'on' : 'dark'}`}
+                  aria-pressed={active.confirmed}
+                  onClick={() => update(active.id, { confirmed: !active.confirmed })}
+                >
+                  <Check size={15} />
+                  {active.confirmed ? 'Checked · tap to undo' : 'Mark as checked'}
+                </button>
+                <small className="s-hint">
+                  {active.confirmed
+                    ? 'It matches your papers and appears on your day.'
+                    : `Press when it matches your papers${active.times.length ? ' and the times are right' : ''}.`}
+                </small>
                 {next && (
                   <button
                     className="button secondary r-full"

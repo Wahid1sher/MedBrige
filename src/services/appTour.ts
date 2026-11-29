@@ -104,9 +104,9 @@ export const tourSteps: readonly TourStep[] = [
     chapter: '03 / REVIEW THE DETAILS',
     title: 'Every draft needs your review.',
     description:
-      'Pick a medicine, compare it with the original wording, tap the times your care team gave you, then tick Checked. Missing details stay blank, never guessed.',
+      'Pick a medicine, compare it with the original wording, check the suggested times or tap your own, then press Mark as checked. Missing details stay blank, never guessed.',
     note: 'MedBrige does not prescribe treatment or check drug interactions.',
-    compactDescription: 'Compare with the original, tap your times, then tick Checked.',
+    compactDescription: 'Compare with the original, check the times, then press Mark as checked.',
     compactNote: 'Not a prescription or a drug-interaction check.',
   },
   {

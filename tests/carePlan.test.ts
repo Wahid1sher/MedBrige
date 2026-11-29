@@ -141,3 +141,17 @@ it('retains route, duration and stop/continue wording when creating a review pla
     confirmed: false,
   });
 });
+
+describe('suggested times', () => {
+  it('suggests everyday times from how often, using the longer gap for a range', async () => {
+    const { suggestTimes } = await import('../src/services/carePlan');
+    expect(suggestTimes('once daily')).toEqual(['08:00']);
+    expect(suggestTimes('every 12 hours')).toEqual(['08:00', '20:00']);
+    expect(suggestTimes('every 6-8 hours')).toEqual(['08:00', '14:00', '20:00']);
+    expect(suggestTimes('every 6 hours')).toEqual(['08:00', '12:00', '16:00', '20:00']);
+    expect(suggestTimes('at bedtime')).toEqual(['21:00']);
+    expect(suggestTimes('every 6 hours as needed for pain')).toEqual([]);
+    expect(suggestTimes('once daily', '', 'Stop')).toEqual([]);
+    expect(suggestTimes('')).toEqual([]);
+  });
+});

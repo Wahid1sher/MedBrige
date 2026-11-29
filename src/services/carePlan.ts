@@ -12,6 +12,8 @@ export interface PlanMedicine {
   status?: string;
   quote: string;
   times: string[];
+  /** Times were suggested from "how often", not given by the care team. Cleared once edited. */
+  suggested?: boolean;
   confirmed: boolean;
 }
 export interface CareSnapshot {
@@ -76,6 +78,7 @@ export function validateSnapshot(value: unknown): CareSnapshot {
       status: (m.status as string | undefined) ?? '',
       quote: m.quote as string,
       times: [...new Set(m.times as string[])].sort(),
+      suggested: m.suggested === true,
       confirmed: m.confirmed,
     };
   });
@@ -215,7 +218,44 @@ export function handoffText(snapshot: CareSnapshot): string {
   ].join('\n');
 }
 
+/**
+ * Everyday times for a "how often" instruction that gives no clock times. A fixed rule, not AI:
+ * a range such as "every 6-8 hours" uses the longer gap (fewer doses). As-needed, stopped or
+ * unclear instructions get no suggestion. The person can change every time.
+ */
+export function suggestTimes(frequency: string, timing = '', status = ''): string[] {
+  const text = `${frequency} ${timing}`.toLowerCase();
+  if (/as needed|\bprn\b|if needed|when needed/.test(text) || /stop|paused|hold/i.test(status))
+    return [];
+  const hours = /every\s+(\d+)(?:\s*(?:-|–|to|or)\s*(\d+))?\s*(?:hours?|hrs?|h)\b/.exec(text);
+  const perDay = hours
+    ? Math.min(4, Math.floor(24 / Number(hours[2] ?? hours[1])))
+    : /four times|4 times|\bqid\b/.test(text)
+      ? 4
+      : /three times|3 times|\btid\b/.test(text)
+        ? 3
+        : /twice|two times|2 times|\bbid\b/.test(text)
+          ? 2
+          : /once|daily|every day|each day|\bqd\b|every morning|every night|at night|bedtime/.test(
+                text,
+              )
+            ? 1
+            : 0;
+  if (perDay === 1) return [/night|bedtime|evening/.test(text) ? '21:00' : '08:00'];
+  const plans: Record<number, string[]> = {
+    2: ['08:00', '20:00'],
+    3: ['08:00', '14:00', '20:00'],
+    4: ['08:00', '12:00', '16:00', '20:00'],
+  };
+  return plans[perDay] ?? [];
+}
+
 export function draftToPlan(m: MedicationDraft): PlanMedicine {
+  const times = suggestTimes(
+    m.frequency?.value ?? '',
+    m.timing?.value ?? '',
+    m.status?.value ?? '',
+  );
   return {
     id: m.id,
     name: m.name.value,
@@ -229,7 +269,8 @@ export function draftToPlan(m: MedicationDraft): PlanMedicine {
     quote: [
       ...new Set(medicationFields.map((key) => m[key]?.quote).filter((q): q is string => !!q)),
     ].join('\n'),
-    times: [],
+    times,
+    suggested: times.length > 0,
     confirmed: false,
   };
 }

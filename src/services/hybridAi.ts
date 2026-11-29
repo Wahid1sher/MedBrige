@@ -443,6 +443,55 @@ async function recoverMissedLocal(
   return { medications, blanked, skipped };
 }
 
+const nameWords = (name: string) =>
+  name
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+/** Same medicine: same name, or a one-word name found in the other ("Tylenol" in "Acetaminophen (TYLENOL)"). */
+function sameName(a: string, b: string) {
+  const wa = nameWords(a),
+    wb = nameWords(b);
+  // The name without a bracketed brand: "Acetaminophen (TYLENOL)" -> "acetaminophen".
+  const base = (s: string) => nameWords(s.replace(/\(.*?\)/gu, ' ')).join(' ');
+  if (base(a) && base(a) === base(b)) return true;
+  return (wa.length === 1 && wb.includes(wa[0]!)) || (wb.length === 1 && wa.includes(wb[0]!));
+}
+/**
+ * Discharge papers repeat a medicine in several places (instructions, "start taking", the pharmacy
+ * list). Merge mentions of the same medicine when no detail conflicts; each kept detail keeps its
+ * own source quote. Conflicting details (e.g. 5 mg and 10 mg) stay as separate entries.
+ */
+export function mergeDuplicateMedicines(
+  drafts: readonly MedicationDraft[],
+): readonly MedicationDraft[] {
+  const merged: MedicationDraft[] = [];
+  for (const draft of drafts) {
+    const index = merged.findIndex(
+      (m) =>
+        sameName(m.name.value, draft.name.value) &&
+        medicationFields.every(
+          (key) =>
+            key === 'name' ||
+            !m[key] ||
+            !draft[key] ||
+            normalize(m[key]!.value) === normalize(draft[key]!.value),
+        ),
+    );
+    if (index < 0) {
+      merged.push(draft);
+      continue;
+    }
+    const kept = merged[index]!;
+    const combined = { ...kept } as Record<MedicationField, EvidenceField | null>;
+    for (const key of medicationFields) combined[key] = kept[key] ?? draft[key];
+    // Keep the most descriptive name, e.g. "Acetaminophen (TYLENOL EXTRA STRENGTH)".
+    combined.name = draft.name.value.length > kept.name.value.length ? draft.name : kept.name;
+    merged[index] = Object.freeze({ ...kept, ...combined, name: combined.name! });
+  }
+  return Object.freeze(merged);
+}
+
 export function splitSourceText(text: string, limit = 7500, overlap = 700): string[] {
   if (limit < 1000 || overlap < 0 || overlap >= limit) throw new Error('Invalid section limits.');
   const sections: string[] = [];
@@ -603,7 +652,7 @@ export function createHybridAi(dependencies: HybridDependencies) {
               );
           }
         }
-        const medications = Object.freeze(accepted);
+        const medications = mergeDuplicateMedicines(accepted);
         return Object.freeze({
           documentId: document.id,
           medications,

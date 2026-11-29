@@ -365,7 +365,9 @@ export function DocumentDialog({
               <ul className="r-checklist">
                 <li>
                   <Check size={13} />
-                  Every detail was matched to the words in your document
+                  {analysis?.unverifiedDetails
+                    ? 'Every detail shown was matched to the words in your document'
+                    : 'Every detail was matched to the words in your document'}
                 </li>
                 {!!analysis?.unverifiedDetails && (
                   <li>
@@ -377,7 +379,7 @@ export function DocumentDialog({
                 )}
                 <li>
                   <Check size={13} />
-                  You choose the times. Nothing is scheduled automatically.
+                  Times are suggested from “how often”. You can change them before you check.
                 </li>
               </ul>
               <div className="r-dialog-actions">
