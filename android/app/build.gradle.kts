@@ -1,9 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
 }
 // Optional: your own google-services.json (Firebase console > Android app). Without it the
 // app uses the project's web config, which is enough for on-device Gemini Nano.
 if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
+// Keep keys out of git: put FIREBASE_API_KEY=... in android/local.properties (git-ignored) or the environment.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun secret(name: String) = localProps.getProperty(name) ?: System.getenv(name) ?: ""
 
 android {
     namespace = "app.medbrige"
@@ -14,6 +22,7 @@ android {
         targetSdk = 37
         versionCode = 2
         versionName = "1.1"
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${secret("FIREBASE_API_KEY")}\"")
     }
     buildFeatures { buildConfig = true }
 }

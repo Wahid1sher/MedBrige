@@ -153,14 +153,14 @@ class MainActivity : ComponentActivity() {
 
     private fun initFirebase() {
         if (FirebaseApp.getApps(this).isEmpty()) {
-            // Without google-services.json, use the project's public web config. On-device AI
-            // needs no network; cloud fallback also needs an App Check debug token registered.
+            // Without google-services.json, use the project IDs plus FIREBASE_API_KEY from
+            // local.properties (never committed). On-device AI needs no key; cloud fallback does.
             FirebaseApp.initializeApp(
                 this,
                 FirebaseOptions.Builder()
                     .setProjectId("fieldbrief-558d9")
                     .setApplicationId("1:84656432180:web:c1fa8bc1300bf254b09661")
-                    .setApiKey("AIzaSyAVHiq6hdW50IPDu_kLzThxEcgv7gV-7BQ")
+                    .setApiKey(BuildConfig.FIREBASE_API_KEY.ifEmpty { "not-set" })
                     .build(),
             )
         }

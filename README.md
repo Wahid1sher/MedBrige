@@ -76,6 +76,8 @@ npm run build:android                       # builds the web app and copies it i
 cd android && ./gradlew assembleDebug       # APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
+For cloud fallback, put your Firebase web API key in `android/local.properties` (git-ignored): `FIREBASE_API_KEY=...`. On-device Gemini Nano works without it.
+
 - **Gemini Nano** runs on supported phones (recent Pixel and Galaxy models with AICore); the app downloads it on first use. On other phones, choose a cloud option.
 - **Cloud fallback** needs an App Check debug token: the app prints it to logcat (`DebugAppCheckProvider`); add it in Firebase console → App Check → Apps → Manage debug tokens.
 
