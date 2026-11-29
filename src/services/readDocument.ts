@@ -14,17 +14,78 @@ export interface ReadOptions {
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 export function validateDocumentFile(
   file: Pick<File, 'size' | 'name' | 'type'>,
-): 'text' | 'pdf' | 'image' {
+): 'text' | 'pdf' | 'image' | 'docx' {
   if (file.size === 0) throw new Error('This file is empty. Choose another file.');
   if (file.size > MAX_FILE_BYTES) throw new Error('Choose a file no larger than 20 MB.');
   if (file.type === 'text/plain' || /\.txt$/iu.test(file.name)) return 'text';
   if (file.type === 'application/pdf' || /\.pdf$/iu.test(file.name)) return 'pdf';
   if (
+    file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+    /\.docx$/iu.test(file.name)
+  )
+    return 'docx';
+  if (/\.doc$/iu.test(file.name) || file.type === 'application/msword')
+    throw new Error('Older .doc files are not supported. Save it as .docx or PDF first.');
+  if (
     /^image\/(jpeg|png|webp|bmp)$/iu.test(file.type) ||
     /\.(jpg|jpeg|png|webp|bmp)$/iu.test(file.name)
   )
     return 'image';
-  throw new Error('Choose a JPEG, PNG, WebP, PDF or TXT file. Export HEIC photos as JPEG first.');
+  throw new Error(
+    'Choose a JPEG, PNG, WebP, PDF, Word (.docx) or TXT file. Export HEIC photos as JPEG first.',
+  );
+}
+/** Read word/document.xml from a .docx (a zip) in this tab, with no library or upload. */
+export async function readDocxText(buffer: ArrayBuffer): Promise<string> {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--)
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  if (eocd < 0) throw new Error('This Word file could not be opened. Save it as PDF and retry.');
+  const count = view.getUint16(eocd + 10, true);
+  let offset = view.getUint32(eocd + 16, true);
+  const decoder = new TextDecoder();
+  for (let n = 0; n < count && offset + 46 <= bytes.length; n++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) break;
+    const method = view.getUint16(offset + 10, true);
+    const size = view.getUint32(offset + 20, true);
+    const nameLength = view.getUint16(offset + 28, true);
+    const extra = view.getUint16(offset + 30, true);
+    const comment = view.getUint16(offset + 32, true);
+    const local = view.getUint32(offset + 42, true);
+    const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
+    offset += 46 + nameLength + extra + comment;
+    if (name !== 'word/document.xml') continue;
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    const data = bytes.subarray(start, start + size);
+    let xml: string;
+    if (method === 0) xml = decoder.decode(data);
+    else if (method === 8) {
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      xml = await new Response(stream).text();
+    } else throw new Error('This Word file uses an unsupported format. Save it as PDF and retry.');
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    const paragraphs: string[] = [];
+    for (const p of Array.from(doc.getElementsByTagNameNS(W, 'p'))) {
+      let line = '';
+      for (const node of Array.from(p.getElementsByTagNameNS(W, '*'))) {
+        if (node.localName === 't') line += node.textContent ?? '';
+        else if (node.localName === 'tab') line += '\t';
+        else if (node.localName === 'br') line += '\n';
+      }
+      paragraphs.push(line);
+    }
+    return paragraphs
+      .join('\n')
+      .replace(/\n{3,}/gu, '\n\n')
+      .trim();
+  }
+  throw new Error('No document text was found in this Word file.');
 }
 function aborted(signal?: AbortSignal) {
   if (signal?.aborted)
@@ -115,6 +176,13 @@ export async function readDocument(
       aborted(options.signal);
       if (text.length > 200000) throw new Error('Use up to 200,000 characters per review.');
       if (!text.trim()) throw new Error('This file has no text.');
+      return { text, pages: 1, ocrPages: 0, confidence: null };
+    }
+    if (kind === 'docx') {
+      const text = await readDocxText(await file.arrayBuffer());
+      aborted(options.signal);
+      if (text.length > 200000) throw new Error('Use up to 200,000 characters per review.');
+      if (text.length < 5) throw new Error('This Word file has no readable text.');
       return { text, pages: 1, ocrPages: 0, confidence: null };
     }
     if (kind === 'image') {

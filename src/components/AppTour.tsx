@@ -70,6 +70,15 @@ export function AppTour({
       ) ?? null;
     const update = () => {
       if (stopped) return;
+      // Large screens zoom the page (see simple.css). Rects are reported in screen
+      // pixels, but the fixed tour layer is drawn inside the zoomed page.
+      const z = Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+      const unzoom = (r: { left: number; top: number; width: number; height: number }) => ({
+        left: r.left / z,
+        top: r.top / z,
+        width: r.width / z,
+        height: r.height / z,
+      });
       const found = findTarget();
       if (found !== target) {
         if (target) observer.unobserve(target);
@@ -98,15 +107,14 @@ export function AppTour({
         }
       }
       const bounds = target?.getBoundingClientRect();
-      const next = bounds
-        ? clipTourTarget(
-            { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height },
-            size,
-          )
-        : null;
-      setViewport(size);
+      const zoomed = { width: size.width / z, height: size.height / z };
+      const next = bounds ? clipTourTarget(unzoom(bounds), zoomed) : null;
+      setViewport(zoomed);
       setRect(next);
-      if (card) setPosition(placeTourCard(next, size, { width: card.width, height: card.height }));
+      if (card)
+        setPosition(
+          placeTourCard(next, zoomed, { width: card.width / z, height: card.height / z }),
+        );
       if (target && !next && attempts++ < 3) queue(true);
       if (next && !didFocus) {
         didFocus = true;
