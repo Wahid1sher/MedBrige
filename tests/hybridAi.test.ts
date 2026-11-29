@@ -484,6 +484,34 @@ describe('duplicate mentions', () => {
       duration: null,
       status: null,
     }) as never;
+  it('shows one row per medicine when the papers name it by brand and by generic', async () => {
+    const { mergeDuplicateMedicines } = await import('../src/services/hybridAi');
+    // The list a cloud read returned for one after-visit summary: six rows, three medicines.
+    const merged = mergeDuplicateMedicines([
+      draft(
+        ['tylenol 500mg', 'You can take tylenol 500mg every 6-8 hours for pain'],
+        ['500mg', 'tylenol 500mg'],
+        ['every 6-8 hours', 'every 6-8 hours for pain'],
+      ),
+      draft(
+        ['ibuprofen 200-400mg', 'You can take ibuprofen 200-400mg every 6-8 hours'],
+        ['200-400mg', 'ibuprofen 200-400mg'],
+        ['every 6-8 hours', 'every 6-8 hours for pain'],
+      ),
+      draft(['Lidocaine', 'You can use lidocaine patches for pain']),
+      draft(['Acetaminophen (TYLENOL EXTRA STRENGTH)', 'START taking: Acetaminophen']),
+      draft(['Ibuprofen (MOTRIN)', 'START taking: Ibuprofen (MOTRIN)']),
+      draft(['Lidocaine', 'START taking: Lidocaine']),
+    ]);
+    expect(merged.map((m) => m.name.value.toLowerCase())).toHaveLength(3);
+    expect(merged.map((m) => m.name.value.toLowerCase()).join('|')).toMatch(
+      /acetaminophen.*ibuprofen.*lidocaine/su,
+    );
+    // Details both mentions agree on survive; the brand line's own wording stays for review.
+    expect(merged[0]!.strength?.value).toBe('500mg');
+    expect(merged[1]!.strength?.value).toBe('200-400mg');
+  });
+
   it('merges repeated mentions of one medicine and keeps conflicting strengths apart', async () => {
     const { mergeDuplicateMedicines } = await import('../src/services/hybridAi');
     const merged = mergeDuplicateMedicines([

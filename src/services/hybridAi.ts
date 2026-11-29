@@ -14,6 +14,7 @@ import {
   requireCloudAttestation,
 } from './firebase';
 import { withAiRun } from './aiRunLock';
+import { sameMedicine } from './drugNames';
 import { androidBridge, NativeHybridEngine } from './nativeBridge';
 import {
   assertCloudPermission,
@@ -448,8 +449,12 @@ const nameWords = (name: string) =>
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
-/** Same medicine: same name, or a one-word name found in the other ("Tylenol" in "Acetaminophen (TYLENOL)"). */
+/**
+ * Same medicine: the same drug behind the name (brand or generic, with or without its amount),
+ * or a one-word name found in the other ("Tylenol" in "Acetaminophen (TYLENOL)").
+ */
 function sameName(a: string, b: string) {
+  if (sameMedicine(a, b)) return true;
   const wa = nameWords(a),
     wb = nameWords(b);
   // The name without a bracketed brand: "Acetaminophen (TYLENOL)" -> "acetaminophen".
@@ -459,24 +464,23 @@ function sameName(a: string, b: string) {
 }
 /**
  * Discharge papers repeat a medicine in several places (instructions, "start taking", the pharmacy
- * list). Merge mentions of the same medicine when no detail conflicts; each kept detail keeps its
- * own source quote. Conflicting details (e.g. 5 mg and 10 mg) stay as separate entries.
+ * list), often by its brand on one line and its generic on another. Mentions of one drug become
+ * one medicine. A detail both mentions share is kept; a detail they disagree on is left blank so
+ * the person checks it on the original, instead of showing the same medicine twice. A different
+ * stated strength (5 mg and 10 mg) is a different regimen, so those stay separate.
  */
 export function mergeDuplicateMedicines(
   drafts: readonly MedicationDraft[],
 ): readonly MedicationDraft[] {
   const merged: MedicationDraft[] = [];
+  const sameStrength = (a: MedicationDraft, b: MedicationDraft) => {
+    const one = a.strength ? normalize(a.strength.value) : '';
+    const two = b.strength ? normalize(b.strength.value) : '';
+    return !one || !two || one === two;
+  };
   for (const draft of drafts) {
     const index = merged.findIndex(
-      (m) =>
-        sameName(m.name.value, draft.name.value) &&
-        medicationFields.every(
-          (key) =>
-            key === 'name' ||
-            !m[key] ||
-            !draft[key] ||
-            normalize(m[key]!.value) === normalize(draft[key]!.value),
-        ),
+      (m) => sameName(m.name.value, draft.name.value) && sameStrength(m, draft),
     );
     if (index < 0) {
       merged.push(draft);
@@ -484,7 +488,14 @@ export function mergeDuplicateMedicines(
     }
     const kept = merged[index]!;
     const combined = { ...kept } as Record<MedicationField, EvidenceField | null>;
-    for (const key of medicationFields) combined[key] = kept[key] ?? draft[key];
+    for (const key of medicationFields) {
+      if (key === 'name') continue;
+      const before = kept[key];
+      const after = draft[key];
+      if (!before) combined[key] = after ?? null;
+      else if (!after) combined[key] = before;
+      else combined[key] = normalize(before.value) === normalize(after.value) ? before : null;
+    }
     // Keep the most descriptive name, e.g. "Acetaminophen (TYLENOL EXTRA STRENGTH)".
     combined.name = draft.name.value.length > kept.name.value.length ? draft.name : kept.name;
     merged[index] = Object.freeze({ ...kept, ...combined, name: combined.name! });

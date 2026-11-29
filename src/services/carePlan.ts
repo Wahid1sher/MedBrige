@@ -1,5 +1,6 @@
 import { medicationFields, type MedicationDraft } from '../types/medication';
 import { androidBridge, callNative } from './nativeBridge';
+import { drugKey } from './drugNames';
 export interface PlanMedicine {
   id: string;
   name: string;
@@ -250,13 +251,9 @@ export function suggestTimes(frequency: string, timing = '', status = ''): strin
   return plans[perDay] ?? [];
 }
 
-/** The same medicine, however a document spelled it. */
+/** The same medicine, however a document spelled it (brand, generic, with or without amounts). */
 function medicineKey(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, ' ')
-    .replace(/\b\d+\s*(mg|mcg|g|ml|iu|%)\b/g, ' ')
-    .replace(/[^a-z0-9]+/g, '');
+  return drugKey(name);
 }
 
 /**
