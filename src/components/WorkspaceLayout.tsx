@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ReadingOptions } from './ReadingOptions';
 import { LanguageSwitch } from './LanguageSwitch';
 import { useLanguage } from '../i18n/Language';
@@ -15,6 +15,8 @@ import {
   CalendarDays,
   Layers,
   MoreHorizontal,
+  Menu,
+  X,
 } from 'lucide-react';
 export type Page =
   | 'overview'
@@ -71,6 +73,19 @@ export function WorkspaceLayout({
   tourDisabled,
 }: Props) {
   const { t } = useLanguage();
+  /** The phone menu holds everything the wide toolbar shows. */
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [page]);
   const links = (mobile = false) =>
     navigation
       .filter(
@@ -153,6 +168,16 @@ export function WorkspaceLayout({
       </aside>
       <div className="main-shell">
         <header className="topbar">
+          <button
+            type="button"
+            className="phone-menu"
+            aria-label={t('chrome.menu')}
+            aria-expanded={menuOpen}
+            aria-controls="phone-menu"
+            onClick={() => setMenuOpen(true)}
+          >
+            <Menu size={20} aria-hidden="true" />
+          </button>
           <a className="mobile-brand" href="#overview" aria-label="MedBrige home">
             <span className="brand-symbol">
               <BrandMark />
@@ -199,6 +224,76 @@ export function WorkspaceLayout({
         </header>
         {children}
       </div>
+      <div
+        className={`phone-drawer-scrim${menuOpen ? ' open' : ''}`}
+        onClick={() => setMenuOpen(false)}
+        aria-hidden="true"
+      />
+      <aside
+        id="phone-menu"
+        className={`phone-drawer${menuOpen ? ' open' : ''}`}
+        aria-label={t('chrome.menu')}
+        aria-hidden={!menuOpen}
+      >
+        <div className="phone-drawer-head">
+          <span className="phone-drawer-brand">
+            MedBrige<span className="brand-period">.</span>
+          </span>
+          <button
+            type="button"
+            className="phone-drawer-close"
+            aria-label={t('chrome.closeMenu')}
+            onClick={() => setMenuOpen(false)}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <nav className="phone-drawer-nav" aria-label={t('nav.workspace')}>
+          {navigation.map(({ id, label, icon: Icon }) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              aria-current={page === id ? 'page' : undefined}
+              className={page === id ? 'active' : ''}
+              onClick={() => setMenuOpen(false)}
+            >
+              <Icon size={18} aria-hidden="true" />
+              {t(label)}
+            </a>
+          ))}
+        </nav>
+        <div className="phone-drawer-tools">
+          <LanguageSwitch />
+          <ReadingOptions />
+          <button
+            type="button"
+            className="phone-drawer-action"
+            disabled={tourDisabled}
+            onClick={() => {
+              setMenuOpen(false);
+              onTour();
+            }}
+          >
+            <CircleHelp size={18} aria-hidden="true" />
+            {t('chrome.takeTour')}
+          </button>
+          <button
+            type="button"
+            className="button dark phone-drawer-new"
+            onClick={() => {
+              setMenuOpen(false);
+              onNew();
+            }}
+          >
+            <Plus size={17} aria-hidden="true" />
+            {t('chrome.newReview')}
+          </button>
+        </div>
+        <div className="phone-drawer-foot">
+          <LockKeyhole size={13} aria-hidden="true" />
+          {t('chrome.session')}
+        </div>
+      </aside>
       <nav className="mobile-nav" aria-label={t('nav.mobile')} data-tour="workspace-nav">
         {links(true)}
         <details className="mobile-more">

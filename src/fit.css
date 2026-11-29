@@ -1136,3 +1136,183 @@ html[data-reading-large='true'] .s-safety-line {
     justify-content: center;
   }
 }
+
+/* ---------- Phone menu: one button in the bar, the rest in a side drawer ---------- */
+.phone-menu,
+.phone-drawer,
+.phone-drawer-scrim {
+  display: none;
+}
+@media (max-width: 650px) {
+  .topbar .header-actions {
+    display: none;
+  }
+  .phone-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid #ffffff40;
+    border-radius: 12px;
+    background: #ffffff1f;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .phone-menu:active {
+    background: #ffffff33;
+  }
+  .phone-drawer-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 89;
+    background: #061a3a7a;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .phone-drawer-scrim.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .phone-drawer {
+    display: flex;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 90;
+    flex-direction: column;
+    gap: 10px;
+    width: min(320px, 86vw);
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+    background: #ffffff;
+    color: #16243a;
+    transform: translateX(-104%);
+    transition: transform 0.22s ease;
+    box-shadow: 0 24px 60px #0b2a5a2e;
+    overflow-y: auto;
+  }
+  .phone-drawer.open {
+    transform: none;
+  }
+  .phone-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eaf0f9;
+  }
+  .phone-drawer-brand {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #16243a;
+  }
+  .phone-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #e2ecf7;
+    border-radius: 10px;
+    background: #f7fbff;
+    color: #2f5fa8;
+  }
+  .phone-drawer-nav {
+    display: grid;
+    gap: 2px;
+  }
+  .phone-drawer-nav a {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    color: #1f3556;
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+  .phone-drawer-nav a > svg {
+    color: #50709b;
+    flex: none;
+  }
+  .phone-drawer-nav a.active {
+    background: #eef4ff;
+  }
+  .phone-drawer-nav a.active > svg {
+    color: #2f5fa8;
+  }
+  .phone-drawer-tools {
+    display: grid;
+    gap: 8px;
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid #eaf0f9;
+  }
+  .phone-drawer-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    border: 1px solid #e2ecf7;
+    border-radius: 12px;
+    background: #f8fbff;
+    color: #1f3556;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .phone-drawer-new {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  /* The toolbar popovers are built for the blue bar; inside the white drawer they sit inline. */
+  .phone-drawer .ws-reading {
+    width: 100%;
+  }
+  .phone-drawer .ws-reading > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #e2ecf7;
+    border-radius: 12px;
+    background: #f8fbff;
+    color: #1f3556;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .phone-drawer .ws-reading > summary span {
+    display: inline;
+  }
+  .phone-drawer .lang-switch > summary .lang-code {
+    margin-left: auto;
+    background: #e6efff;
+    color: #1f3556;
+  }
+  .phone-drawer .ws-reading > div {
+    position: static;
+    width: 100%;
+    margin-top: 8px;
+    padding: 14px;
+    border-radius: 12px;
+    box-shadow: none;
+  }
+  .phone-drawer-foot {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: auto;
+    padding-top: 12px;
+    color: #617895;
+    font-size: 12.5px;
+  }
+}

@@ -35,6 +35,8 @@ const en = {
   'chrome.skip': 'Skip to content',
   'chrome.legal': 'Terms, privacy & safety',
   'chrome.gp': 'GP summary',
+  'chrome.menu': 'Menu',
+  'chrome.closeMenu': 'Close menu',
 
   'reading.title': 'Reading',
   'reading.heading': 'Reading & contrast',
@@ -166,6 +168,8 @@ const es: Partial<Record<Key, string>> = {
   'chrome.skip': 'Saltar al contenido',
   'chrome.legal': 'Términos, privacidad y seguridad',
   'chrome.gp': 'Resumen para el médico',
+  'chrome.menu': 'Menú',
+  'chrome.closeMenu': 'Cerrar menú',
 
   'reading.title': 'Lectura',
   'reading.heading': 'Lectura y contraste',
