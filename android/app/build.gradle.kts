@@ -23,6 +23,7 @@ android {
         versionCode = 2
         versionName = "1.1"
         buildConfigField("String", "FIREBASE_API_KEY", "\"${secret("FIREBASE_API_KEY")}\"")
+        buildConfigField("String", "APPCHECK_DEBUG_TOKEN", "\"${secret("APPCHECK_DEBUG_TOKEN")}\"")
     }
     buildFeatures { buildConfig = true }
 }

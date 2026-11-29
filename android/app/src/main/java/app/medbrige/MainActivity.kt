@@ -165,6 +165,15 @@ class MainActivity : ComponentActivity() {
             )
         }
         // shortcut: debug App Check provider (accepted for the hackathon); use Play Integrity for a store release.
+        // One fixed token (APPCHECK_DEBUG_TOKEN in local.properties) means every install works once that
+        // token is registered in the console, instead of a random token per phone. Pre-seed the store
+        // the debug provider reads; it only generates a random token when this entry is empty.
+        if (BuildConfig.APPCHECK_DEBUG_TOKEN.isNotEmpty()) {
+            getSharedPreferences(
+                "com.google.firebase.appcheck.debug.store.${FirebaseApp.getInstance().persistenceKey}",
+                MODE_PRIVATE,
+            ).edit().putString("com.google.firebase.appcheck.debug.DEBUG_SECRET", BuildConfig.APPCHECK_DEBUG_TOKEN).commit()
+        }
         Firebase.appCheck.installAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance())
     }
 
