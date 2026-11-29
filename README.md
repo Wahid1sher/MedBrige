@@ -4,7 +4,7 @@
 
 **Web app:** [medbrige-portal.web.app](https://medbrige-portal.web.app/) · **Android app:** [`android/`](android/) (APK: [`MedBrige-android.apk` v1.2.0](https://github.com/Wahid1sher/MedBrige/releases/download/v1.2.0/MedBrige-android.apk) from [Releases](https://github.com/Wahid1sher/MedBrige/releases/tag/v1.2.0)) · **License:** MIT · **Submission:** [`docs/SUBMISSION.md`](docs/SUBMISSION.md)
 
-![Find the medicines: choose how Firebase AI reads the masked text](docs/flow-extract.jpg)
+![MedBrige Today: a fictional day of checked medicines and check-ins](docs/screenshots/today.png)
 
 ## The problem
 
@@ -25,11 +25,21 @@ Leaving hospital, people get a stack of instructions at the moment they are leas
 
    Cloud modes need a one-tap approval for that document. The result shows **which engine actually answered**, from the SDK's `inferenceSource`.
 
-3. **Review.** Every value must appear in the original as **whole words** (`5 mg` can't come from `0.5 mg`, `med` can't come from `Examplemed`). Anything that doesn't match is left blank and flagged, never guessed. The person compares each medicine with the original line, ticks **Checked**, and only then picks the times their care team gave them. **AI never sets clock times.**
+3. **Review.** Every value must appear in the original as **whole words** (`5 mg` can't come from `0.5 mg`, `med` can't come from `Examplemed`). Anything that doesn't match is left blank and flagged, never guessed. The person compares each medicine with the original line, checks the suggested times (or picks the ones their care team gave), then presses **Mark as checked**. **AI never sets clock times.**
 
 4. **Live with it.** Checked medicines become today's check-ins, a four-part schedule, a **Next steps** page (warning signs, follow-ups, pick-up, self-care and care-team questions in the papers' own words) and a printable GP summary. On web and iPad the whole workspace fits **one screen without scrolling**; phones keep their natural scrolling layout.
 
-![Medicines: compare, pick times, tick Checked](docs/flow-medicines.jpg)
+## Screenshots
+
+All screenshots use fictional documents and the built-in fictional example.
+
+| Add your papers: personal details masked before AI                                                                                      | Check each medicine, with suggested times                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![The add-document dialog: name, MRN, date of birth and phone are redacted in what the AI will read](docs/screenshots/add-document.png) | ![Medicines: To check and Checked tabs, original wording, times and Mark as checked](docs/screenshots/medicines.png)                                                                  |
+| **Next steps, in the papers' own words**                                                                                                | **Guided tour**                                                                                                                                                                       |
+| ![Next steps: when to get help, follow-ups, pick up and self-care](docs/screenshots/next-steps.png)                                     | ![The guided tour on the Today page](docs/screenshots/tour.png)                                                                                                                       |
+| **Español**                                                                                                                             | **Phone (web) and Android app**                                                                                                                                                       |
+| ![The medicines page in Spanish](docs/screenshots/spanish.png)                                                                          | <img src="docs/screenshots/phone-medicine.png" alt="One medicine on a phone" width="48%"> <img src="docs/screenshots/android.png" alt="The Android app's medicines list" width="48%"> |
 
 ## Making a small on-device model reliable
 
