@@ -118,3 +118,19 @@ describe('cloud consent boundary', () => {
     expect(() => assertCloudPermission(doc, next)).toThrow();
   });
 });
+
+describe('unlabeled header names', () => {
+  it('masks a name printed before MRN/DOB without a "Name:" label, everywhere it appears', () => {
+    const doc = scrubPii(
+      'AFTER VISIT SUMMARY\nAlex Example MRN: 3086577 DoB: 04/09/2003\nAlex Example was seen today.\nTake Examplemed 0.5 mg once daily.',
+    );
+    expect(doc.text).not.toMatch(/Alex|3086577|04\/09\/2003/);
+    expect(doc.text).toContain('Take Examplemed 0.5 mg once daily.');
+    expect(scrubPii('EXAMPLE, ALEX MRN: 99887766').text).not.toMatch(/ALEX/);
+  });
+  it('does not treat ordinary instruction lines as names', () => {
+    expect(scrubPii('Take Examplemed 0.5 mg once daily.').text).toBe(
+      'Take Examplemed 0.5 mg once daily.',
+    );
+  });
+});

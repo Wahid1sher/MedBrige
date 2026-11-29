@@ -184,7 +184,12 @@ class MainActivity : ComponentActivity() {
             "woff" -> "font/woff"
             else -> "application/octet-stream"
         }
-        return runCatching { WebResourceResponse(mime, null, assets.open("www/$file")) }.getOrNull()
+        // The Android build unpacks *.gz assets and drops the extension (eng.traineddata.gz ->
+        // eng.traineddata). Tesseract accepts both, so serve the unpacked file.
+        val stream = runCatching { assets.open("www/$file") }.getOrNull()
+            ?: runCatching { assets.open("www/${file.removeSuffix(".gz")}") }.getOrNull()
+            ?: return null
+        return WebResourceResponse(mime, null, stream)
     }
 
     private fun settle(id: String, ok: Boolean, payload: String) = runOnUiThread {

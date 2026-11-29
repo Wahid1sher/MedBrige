@@ -56,6 +56,11 @@ const labels: readonly [PiiCategory, RegExp][] = [
     /\b(?:patient(?:\s+name)?|name\s+of\s+patient|nombre(?:\s+del\s+paciente)?|paciente)\s*[:#=][ \t]*([^\r\n]+)/giu,
   ],
   [
+    // Epic-style header with no "Name:" label: "Alex Example MRN: 123 DoB: 01/01/1950".
+    'patient-name',
+    /^[ \t]*(\p{Lu}[\p{L}'’.-]+,?(?:[ \t]+\p{Lu}[\p{L}'’.-]*,?){1,3})(?=[ \t]+(?:MRN|DOB|D\.O\.B\.?|date\s+of\s+birth)\s*[:#=])/gimu,
+  ],
+  [
     'mrn',
     /\b(?:MRN|medical\s+record(?:\s+(?:number|no\.?|ID))?|patient\s+(?:ID|number)|n[úu]mero\s+de\s+expediente)\s*[:#=][ \t]*([^\r\n]+)/giu,
   ],

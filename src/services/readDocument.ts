@@ -142,7 +142,7 @@ export async function readDocument(
         errorHandler: () =>
           rejectInitialization?.(
             new Error(
-              'Local OCR could not start. Reload the app and retry with a smaller, clear photo.',
+              'Local scanning could not start (its files did not load). Reload the app and try again; your photo was not the problem.',
             ),
           ),
         logger: (message) => {
