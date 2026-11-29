@@ -149,3 +149,19 @@ describe('phone-photo text', () => {
     expect(doc.text).toContain(med);
   });
 });
+
+describe('pharmacy contact exception', () => {
+  it('keeps the pharmacy readable but still masks the patient and other people', () => {
+    expect(
+      scrubPii('Phone: (555) 010-0142   Preferred pharmacy: Rosewood Pharmacy').text,
+    ).not.toMatch(/010-0142/);
+    const block = scrubPii(
+      'Pick up at Rosewood Pharmacy\n118 Maple Street\nPhone: (555) 010-3344\nEmergency contact: Jane Example (555) 010-0199',
+    ).text;
+    expect(block).toContain('(555) 010-3344');
+    expect(block).not.toMatch(/010-0199/);
+    expect(
+      scrubPii('Rosewood Pharmacy (555) 010-3344. Patient cell: (555) 010-0177').text,
+    ).not.toMatch(/010-0177/);
+  });
+});

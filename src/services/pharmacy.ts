@@ -30,7 +30,9 @@ const looksLikeContact = (line: string) =>
   ) ||
   streetWords.test(line) ||
   /\b[A-Z]{2}\s+\d{5}(?:-\d{4})?\b/.test(line);
-const looksLikeSomeoneElse = /\b(?:patient|home|my|cell|mobile)\b/i;
+// Another person's details are never treated as the pharmacy's.
+const looksLikeSomeoneElse =
+  /\b(?:patient|home|my|cell|mobile|emergency|contact|guardian|spouse|caregiver|family|relative|next of kin|parent|mother|father|wife|husband|son|daughter|partner|friend)\b/i;
 
 /** Digits only, so `tel:` links work on phones. */
 export function telHref(phone: string) {
@@ -58,8 +60,16 @@ export function pharmacyContactRanges(text: string): { start: number; end: numbe
   const ranges: { start: number; end: number }[] = [];
   // Every mention counts: a document can hold several papers, each naming a pharmacy.
   lines.forEach((line, mention) => {
-    if (!pharmacyWord.test(line.text)) return;
-    ranges.push({ start: line.start, end: line.end });
+    const at = line.text.search(pharmacyWord);
+    if (at < 0) return;
+    // Only the pharmacy part of this line: a patient phone before it, or another person's
+    // details after it, are still masked.
+    const rest = line.text.slice(at);
+    const other = rest.search(looksLikeSomeoneElse);
+    ranges.push({
+      start: line.start + at,
+      end: line.start + at + (other < 0 ? rest.length : other),
+    });
     // The address and phone usually follow the pharmacy name within a few lines, with the drug
     // list in between. Blank lines separate, they do not end the block; two other lines do.
     let misses = 0;

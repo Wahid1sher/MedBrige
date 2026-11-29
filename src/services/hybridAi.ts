@@ -444,24 +444,6 @@ async function recoverMissedLocal(
   return { medications, blanked, skipped };
 }
 
-const nameWords = (name: string) =>
-  name
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-/**
- * Same medicine: the same drug behind the name (brand or generic, with or without its amount),
- * or a one-word name found in the other ("Tylenol" in "Acetaminophen (TYLENOL)").
- */
-function sameName(a: string, b: string) {
-  if (sameMedicine(a, b)) return true;
-  const wa = nameWords(a),
-    wb = nameWords(b);
-  // The name without a bracketed brand: "Acetaminophen (TYLENOL)" -> "acetaminophen".
-  const base = (s: string) => nameWords(s.replace(/\(.*?\)/gu, ' ')).join(' ');
-  if (base(a) && base(a) === base(b)) return true;
-  return (wa.length === 1 && wb.includes(wa[0]!)) || (wb.length === 1 && wa.includes(wb[0]!));
-}
 /**
  * Discharge papers repeat a medicine in several places (instructions, "start taking", the pharmacy
  * list), often by its brand on one line and its generic on another. Mentions of one drug become
@@ -480,7 +462,7 @@ export function mergeDuplicateMedicines(
   };
   for (const draft of drafts) {
     const index = merged.findIndex(
-      (m) => sameName(m.name.value, draft.name.value) && sameStrength(m, draft),
+      (m) => sameMedicine(m.name.value, draft.name.value) && sameStrength(m, draft),
     );
     if (index < 0) {
       merged.push(draft);

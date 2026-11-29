@@ -79,7 +79,7 @@ returned **4/4**, across 3 runs each, in 9–17 s, with no fallback to the cloud
 keeps Android under the ~256-token on-device output limit.
 
 **Stack:** React 19 + TypeScript + Vite on web; Kotlin, Jetpack Compose/WebView and the Firebase AI
-Logic Android SDK on device; 104 unit tests and an OCR integration test.
+Logic Android SDK on device; 106 unit tests and an OCR integration test.
 
 ## Challenges
 

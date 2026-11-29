@@ -535,3 +535,30 @@ describe('duplicate mentions', () => {
     ]);
   });
 });
+describe('combination medicines', () => {
+  const f = (value: string) => ({ value, quote: value });
+  const d = (name: string, strength?: string, frequency?: string) =>
+    ({
+      id: crypto.randomUUID(),
+      name: f(name),
+      strength: strength ? f(strength) : null,
+      dose: null,
+      route: null,
+      frequency: frequency ? f(frequency) : null,
+      timing: null,
+      duration: null,
+      status: null,
+    }) as never;
+  it('keeps plain acetaminophen apart from a product that only contains it', async () => {
+    const { mergeDuplicateMedicines } = await import('../src/services/hybridAi');
+    const rows = mergeDuplicateMedicines([
+      d('Hydrocodone-acetaminophen (NORCO)', '5-325 mg', 'every 6 hours as needed'),
+      d('Acetaminophen', undefined, 'every 6-8 hours'),
+      d('tylenol 500mg', '500mg', 'every 6-8 hours'),
+    ]);
+    expect(rows.map((m: { name: { value: string } }) => m.name.value)).toEqual([
+      'Hydrocodone-acetaminophen (NORCO)',
+      'Acetaminophen',
+    ]);
+  });
+});

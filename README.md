@@ -71,7 +71,7 @@ Node 22.12+.
 npm ci
 cp .env.example .env.local   # Firebase web config + reCAPTCHA Enterprise site key
 npm run dev                  # http://127.0.0.1:5190/
-npm test                     # 104 unit tests
+npm test                     # 106 unit tests
 npm run build                # dist/ (PWA) and dist-extension/ (Chrome extension)
 ```
 
