@@ -18,6 +18,7 @@ createRoot(document.getElementById('root')!).render(
 if (
   import.meta.env.PROD &&
   location.protocol !== 'chrome-extension:' &&
+  !window.MedBrigeAndroid && // the Android app ships its files inside the APK
   'serviceWorker' in navigator
 )
   window.addEventListener('load', () => {

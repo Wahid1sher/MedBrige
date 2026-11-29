@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createHybridAi,
   parseMedicationResponse,
+  locateQuote,
   type HybridEngine,
   type Connectivity,
   type ModelReply,
@@ -73,7 +74,7 @@ describe('privacy-aware inference routing', () => {
       now: () => 0,
     });
     const result = await service.analyze({ document: scrubPii(quote), policy: 'local-only' });
-    expect(calls).toBe(2);
+    expect(calls).toBe(3); // retry + on-device name list
     expect(result.medications[0]!.name.value).toBe('Examplemed');
   });
   it('rejects the whole extraction after two invalid replies', async () => {
@@ -81,7 +82,7 @@ describe('privacy-aware inference routing', () => {
     await expect(
       service.analyze({ document: scrubPii(quote), policy: 'local-only' }),
     ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3); // two attempts + one on-device name-list rescue, which also fails
   });
   it('requires explicit cloud permission for Best quality before starting any model', async () => {
     const { service, calls } = setup();
@@ -412,5 +413,54 @@ describe('real-upload tolerance', () => {
         quote,
       ),
     ).toThrow(/matched/);
+  });
+});
+describe('on-device recall', () => {
+  it('recovers medicines a small local model skipped, without leaving the device', async () => {
+    const line2 = 'Samplemed 10 mg tablet. Take 1 tablet by mouth every 12 hours for 5 days.';
+    const doc = `${quote}\n${line2}`;
+    const f2 = (value: string) => ({ value, quote: line2 });
+    const names = JSON.stringify({
+      medications: [
+        { name: { value: 'Examplemed', quote } },
+        { name: { value: 'Samplemed', quote: line2 } },
+      ],
+    });
+    const second = JSON.stringify({
+      medications: [{ name: f2('Samplemed'), strength: f2('10 mg'), duration: f2('5 days') }],
+    });
+    const prompts: string[] = [];
+    const service = createHybridAi({
+      engine: {
+        prepareLocal: async () => {},
+        generate: async (prompt, allowCloud) => {
+          expect(allowCloud).toBe(false);
+          prompts.push(prompt);
+          const text = prompt.startsWith('List EVERY')
+            ? names
+            : prompt.includes('"text":"Samplemed')
+              ? second
+              : reply;
+          return { text, source: 'on-device' };
+        },
+      },
+      connectivity: () => 'online-hint',
+      now: () => 0,
+    });
+    const result = await service.analyze({ document: scrubPii(doc), policy: 'local-only' });
+    expect(result.medications.map((m) => m.name.value)).toEqual(['Examplemed', 'Samplemed']);
+    expect(result.medications[1]!.duration?.value).toBe('5 days');
+    expect(prompts).toHaveLength(3); // full read, name list, one missed line; Examplemed's line is not re-read
+  });
+});
+describe('word-boundary evidence', () => {
+  it('rejects a name or quote cut from the middle of a word', () => {
+    expect(locateQuote('med 0.5 mg tablet', quote)).toBe(null);
+    expect(locateQuote('Examplemed 0.5 m', quote)).toBe(null);
+    expect(locateQuote('examplemed 0.5 MG', quote)).toBe('Examplemed 0.5 mg');
+    const cut = JSON.stringify({
+      medications: [{ name: { value: 'med', quote: 'med 0.5 mg tablet' } }],
+    });
+    expect(() => parseMedicationResponse(cut, quote)).toThrow();
   });
 });

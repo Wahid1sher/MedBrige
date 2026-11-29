@@ -1,4 +1,5 @@
 import { ChevronLeft, Printer } from 'lucide-react';
+import { androidBridge, callNative } from '../services/nativeBridge';
 import { useWorkspace } from '../state/Workspace';
 import { dueEntries, type CareSnapshot } from '../services/carePlan';
 export function GpSummary() {
@@ -14,7 +15,10 @@ export function GpSummary() {
           Back to schedule
         </a>
         <span>Review personal details before sharing</span>
-        <button className="button dark" onClick={() => window.print()}>
+        <button
+          className="button dark"
+          onClick={() => (androidBridge() ? void callNative('print') : window.print())}
+        >
           <Printer size={16} />
           Print or save PDF
         </button>

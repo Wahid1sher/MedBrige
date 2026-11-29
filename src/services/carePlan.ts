@@ -1,4 +1,5 @@
 import { medicationFields, type MedicationDraft } from '../types/medication';
+import { androidBridge, callNative } from './nativeBridge';
 export interface PlanMedicine {
   id: string;
   name: string;
@@ -183,6 +184,8 @@ export async function decryptSnapshot(text: string, password: string): Promise<C
   }
 }
 export function downloadLocal(name: string, text: string, type = 'text/plain') {
+  // Android WebView cannot download blob links; the app saves through the system file picker.
+  if (androidBridge()) return void callNative('saveFile', { name, text, type }).catch(() => {});
   const url = URL.createObjectURL(new Blob([text], { type }));
   const link = document.createElement('a');
   link.href = url;

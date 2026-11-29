@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { androidBridge, hasLocalModel } from '../services/nativeBridge';
 import {
   ArrowRight,
   Check,
@@ -37,8 +38,6 @@ interface Props {
   onPendingChange: (pending: boolean) => void;
 }
 
-const hasLocalModel = () => typeof window !== 'undefined' && 'LanguageModel' in window;
-
 const modes: {
   id: AnalysisPolicy;
   icon: typeof Cpu;
@@ -57,7 +56,9 @@ const modes: {
     id: 'local-only',
     icon: Cpu,
     title: 'On this device only',
-    text: 'Nothing leaves this device. Needs desktop Chrome with on-device AI.',
+    text: androidBridge()
+      ? 'Nothing leaves this phone. Uses Gemini Nano on supported Android phones.'
+      : 'Nothing leaves this device. Needs desktop Chrome with on-device AI.',
   },
   {
     id: 'cloud-first-with-consent',

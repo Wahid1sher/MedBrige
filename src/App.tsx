@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { hasLocalModel } from './services/nativeBridge';
 import {
   ArrowRight,
   LockKeyhole,
@@ -615,7 +616,7 @@ export default function App() {
                       : 'Connected · photos stay on this device'}
                   </span>
                   <p>
-                    {typeof window !== 'undefined' && 'LanguageModel' in window
+                    {hasLocalModel()
                       ? 'This browser exposes on-device AI. Model availability is checked when you extract.'
                       : 'This browser has no supported on-device language model. Use manual entry, or review the cloud privacy choices. Local photo scanning still works.'}
                   </p>
