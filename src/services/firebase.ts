@@ -21,7 +21,15 @@ export async function requireCloudAttestation(): Promise<void> {
     const { appCheck } = getFirebaseServices({ cloud: true });
     if (!appCheck) throw new Error('App Check provider missing');
     await getToken(appCheck);
-  } catch {
+  } catch (error) {
+    // Log only an SDK category and HTTP status, never tokens or document text.
+    const failure = error as { code?: unknown; customData?: { httpStatus?: unknown } } | null;
+    const code =
+      typeof failure?.code === 'string' && /^appCheck\/[a-z-]+$/u.test(failure.code)
+        ? failure.code
+        : 'appCheck/unavailable';
+    const httpStatus = Number(failure?.customData?.httpStatus);
+    console.warn('Cloud attestation failed', code, Number.isInteger(httpStatus) ? httpStatus : '');
     const localhost =
       typeof location !== 'undefined' && ['localhost', '127.0.0.1'].includes(location.hostname);
     throw new AppCheckSetupError(

@@ -25,7 +25,7 @@ Adults and caregivers leaving hospital need to compare long discharge packets wi
 ## Evidence still needed before submission
 
 - Verified Gemini Nano 4 execution through Firebase AI Logic on a supported Chrome device.
-- Completed: real Firebase AI Logic cloud fallback with temporary App Check debug attestation, followed by token revocation. Production-domain reCAPTCHA must still be tested after deployment is approved.
+- Completed: real Firebase AI Logic cloud inference at **https://medbrige-portal.web.app/** with production reCAPTCHA Enterprise App Check, no debug token, and AI Logic enforcement enabled. A separate hosted Strict local extraction also passed with on-device provenance. See `production-cloud-proof.jpg` and `production-local-proof.jpg`.
 - Physical camera testing on the actual phone(s) shown in the video.
 - A short user test with a caregiver using synthetic material; report observations without inventing outcomes.
 
@@ -33,9 +33,9 @@ No prize, medical benefit, hospital-readmission reduction, anonymity guarantee o
 
 ## Actual test record
 
-- 44 service tests passed.
+- 77 automated tests passed; web/PWA and MV3 extension builds passed.
 - Real local OCR in Node and browser passed at 95% reported confidence on the synthetic fixture; the scanned-PDF browser path also passed.
 - Browser: source preview, local redaction, consent, reviewed times, taken logging, encrypted saving, failed password, successful restore, mandatory re-review and manual source validation passed.
 - A real Firebase cloud result was accepted with SDK-reported cloud provenance; no original photo was supplied to the model.
-- The in-app browser rejected on-device initialization. A separate Chrome private-mode attempt did not produce an accepted result; specific Nano 4 execution remains unverified.
+- The in-app browser rejected on-device initialization. Connected desktop Chrome subsequently completed actual Firebase AI Logic local extraction, including on the public hosted build. Generic on-device execution is verified; the exact Nano 4 revision still requires the current Chrome model report.
 - Original photos and raw source text were not saved in the encrypted care snapshot.
