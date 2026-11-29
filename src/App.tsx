@@ -1,37 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { hasLocalModel } from './services/nativeBridge';
-import {
-  ArrowRight,
-  LockKeyhole,
-  LoaderCircle,
-  Cloud,
-  Info,
-  FileText,
-  ShieldCheck,
-  Check,
-  ChevronRight,
-} from 'lucide-react';
+import { ArrowRight, LockKeyhole, LoaderCircle, Cloud, FileText, ChevronRight } from 'lucide-react';
 import { WorkspaceLayout, type Page } from './components/WorkspaceLayout';
 import {
   TodayPage,
   DocumentsLibrary,
   MedicinesBrowser,
   SchedulePage,
-  CareCirclePanel,
   HowItWorks,
   GpSummary,
 } from './components/WorkspacePages';
 import { useWorkspace } from './state/Workspace';
 import { DocumentDialog } from './components/DocumentDialog';
 import { ConfirmNewReview } from './components/ConfirmNewReview';
-import { DischargeUploader } from './components/DischargeUploader';
-import { PiiScrubberView } from './components/PiiScrubberView';
 import { CaregiverSync } from './components/CaregiverSync';
 import { LocalAiCheck } from './components/LocalAiCheck';
-import { AiPrivacyPanel } from './components/AiPrivacyPanel';
+import { LegalNotice, LegalPage, legalAccepted } from './components/LegalPage';
+import { NextStepsPage } from './components/NextSteps';
 import { useLocalAiCheck } from './state/useLocalAiCheck';
+import { useLanguage } from './i18n/Language';
 import { AppTour } from './components/AppTour';
 import { rememberTour, tourHasBeenSeen, type TourRoute } from './services/appTour';
+import { scrollWorkspaceToTop, workspaceScroller } from './services/scroll';
 import {
   scrubPii,
   approveCloudProcessing,
@@ -47,9 +36,10 @@ import {
 } from './services/hybridAi';
 import { firebaseConfigured, isExtension } from './services/firebase';
 import { useCarePlan } from './state/CarePlan';
-import { emptySnapshot, draftToPlan } from './services/carePlan';
+import { emptySnapshot, draftToPlan, mergePlanMedicines } from './services/carePlan';
 import { parseMedicationResponse } from './services/hybridAi';
 import type { MedicationAnalysis } from './types/medication';
+import { exampleDocuments } from './services/workspace';
 const sample = `SYNTHETIC DOCUMENT — FICTIONAL INFORMATION ONLY
 Patient name: Alex Example
 DOB: 01/01/1950
@@ -79,6 +69,7 @@ const route = (): Page => {
                   'schedule',
                   'how-it-works',
                   'gp-summary',
+                  'legal',
                 ] as string[]
               ).includes(hash)
             ? (hash as Page)
@@ -98,6 +89,8 @@ export default function App() {
     closeIntake,
   } = useWorkspace();
   const intakeAnalysis = useRef(false);
+  /** The last text that was analysed, so the same papers read twice change nothing. */
+  const lastAnalyzedText = useRef<string | undefined>(undefined);
   const [documentEpoch, setDocumentEpoch] = useState(0);
   const [raw, setRaw] = useState(''),
     [permit, setPermit] = useState<CloudPermit | null>(null),
@@ -108,6 +101,7 @@ export default function App() {
     [progress, setProgress] = useState<AiProgress | null>(null);
   const localCheck = useLocalAiCheck();
   const [tourOpen, setTourOpen] = useState(false);
+  const [accepted, setAccepted] = useState(legalAccepted);
   const [intakePending, setIntakePending] = useState(false);
   const tourOrigin = useRef<{ hash: string; scroll: number; focus: HTMLElement | null } | null>(
     null,
@@ -120,6 +114,7 @@ export default function App() {
     );
   const [connectivity, setConnectivity] = useState(getConnectivity),
     [dialogAction, setDialogAction] = useState<'new' | 'sample' | null>(null);
+  const { t } = useLanguage();
   const scrubbed = useMemo(() => scrubPii(raw), [raw]);
   const pending = useRef<AbortController | null>(null),
     permitRef = useRef<CloudPermit | null>(null);
@@ -145,7 +140,7 @@ export default function App() {
           () => document.getElementById('day-plan')?.scrollIntoView({ block: 'start' }),
           0,
         );
-      else window.scrollTo({ top: 0 });
+      else scrollWorkspaceToTop();
     };
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
@@ -162,13 +157,13 @@ export default function App() {
     if (to === 'privacy') setPane('privacy');
     else if (to === 'documents') setPane('source');
     location.hash = to;
-    window.scrollTo({ top: 0 });
+    scrollWorkspaceToTop();
   }
   const navigateTour = useCallback((to: TourRoute) => {
     history.replaceState(null, '', `#${to}`);
     setPage(to === 'privacy' ? 'documents' : to);
     setPane(to === 'privacy' ? 'privacy' : 'source');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    scrollWorkspaceToTop();
   }, []);
   const tourDisabled = busy || localCheck.busy || intakePending || dialogAction !== null;
   function startTour() {
@@ -176,7 +171,7 @@ export default function App() {
       return;
     tourOrigin.current = {
       hash: location.hash || '#overview',
-      scroll: window.scrollY,
+      scroll: workspaceScroller()?.scrollTop ?? window.scrollY,
       focus: document.activeElement instanceof HTMLElement ? document.activeElement : null,
     };
     setTourOpen(true);
@@ -191,7 +186,9 @@ export default function App() {
       setPage(route());
       setPane(origin.hash === '#privacy' ? 'privacy' : 'source');
       requestAnimationFrame(() => {
-        window.scrollTo({ top: origin.scroll, behavior: 'instant' });
+        const scroller = workspaceScroller();
+        if (scroller) scroller.scrollTo({ top: origin.scroll, behavior: 'instant' });
+        else window.scrollTo({ top: origin.scroll, behavior: 'instant' });
         if (origin.focus?.isConnected && origin.focus !== document.body)
           origin.focus.focus({ preventScroll: true });
         else document.querySelector<HTMLElement>('.header-tour')?.focus({ preventScroll: true });
@@ -201,6 +198,7 @@ export default function App() {
   useEffect(() => {
     if (
       autoTourOffered.current ||
+      !accepted ||
       tourOpen ||
       tourDisabled ||
       page !== 'overview' ||
@@ -215,7 +213,15 @@ export default function App() {
       startTour();
     }, 900);
     return () => clearTimeout(timer);
-  }, [tourOpen, tourDisabled, page, raw, snapshot.medicines.length, snapshot.questions.length]);
+  }, [
+    accepted,
+    tourOpen,
+    tourDisabled,
+    page,
+    raw,
+    snapshot.medicines.length,
+    snapshot.questions.length,
+  ]);
   function changeText(text: string) {
     if (text.length > 200000) {
       setError(
@@ -236,7 +242,11 @@ export default function App() {
     setError('');
     setExample(false);
     setRaw(text);
-    setSnapshot((s) => ({ ...emptySnapshot(), questions: s.questions }));
+    /*
+     * Replacing or adding a document does not throw the plan away: the new papers are merged
+     * into it, so medicines already checked stay checked. Only "New review" starts empty.
+     */
+    setSnapshot((s) => ({ ...s, questions: s.questions }));
   }
   function requestSample() {
     if (raw.trim() || snapshot.medicines.length || snapshot.questions.length) {
@@ -339,11 +349,17 @@ export default function App() {
       });
       if (!controller.signal.aborted) {
         setAnalysis(result);
-        setSnapshot((s) => ({
-          ...s,
-          medicines: result.medications.map(draftToPlan),
-          checkins: {},
-        }));
+        /*
+         * A second document updates the plan already on screen; nothing is added twice. Reading
+         * the very same papers again changes nothing at all, so checked medicines stay checked.
+         */
+        const sameDocument = lastAnalyzedText.current === scrubbed.text;
+        lastAnalyzedText.current = scrubbed.text;
+        if (!sameDocument)
+          setSnapshot((s) => ({
+            ...s,
+            medicines: mergePlanMedicines(s.medicines, result.medications.map(draftToPlan)),
+          }));
         navigate('medicines');
         if (intakeAnalysis.current) {
           intakeAnalysis.current = false;
@@ -439,7 +455,10 @@ export default function App() {
         explanation: 'No interaction screening performed.',
       },
     });
-    setSnapshot((s) => ({ ...s, medicines: meds.map(draftToPlan), checkins: {} }));
+    setSnapshot((s) => ({
+      ...s,
+      medicines: mergePlanMedicines(s.medicines, meds.map(draftToPlan)),
+    }));
     navigate('medicines');
     if (intakeAnalysis.current) {
       intakeAnalysis.current = false;
@@ -465,30 +484,13 @@ export default function App() {
             : localCheck.outcome === 'ready'
               ? 'Local AI replied successfully'
               : 'Local AI not checked yet';
-  const privacyPanel = (
-    <AiPrivacyPanel
-      policy={policy}
-      disabled={busy}
-      onSelect={choosePrivacy}
-      status={runtimeStatus}
-      check={localCheck}
-    />
-  );
   return (
     <WorkspaceLayout
       page={page}
-      documentCount={example ? 5 : documents.length + (raw.trim() ? 1 : 0)}
+      documentCount={example ? exampleDocuments.length : documents.length + (raw.trim() ? 1 : 0)}
       medicineCount={display.medicines.length}
       onNew={requestNew}
       onAdd={openIntake}
-      privacyControls={privacyPanel}
-      privacyLabel={
-        policy === 'local-only'
-          ? 'Strict local'
-          : policy === 'local-first-with-consent'
-            ? 'Balanced'
-            : 'Best quality'
-      }
       onTour={startTour}
       tourDisabled={tourDisabled}
     >
@@ -499,220 +501,28 @@ export default function App() {
         {page === 'overview' && (
           <>
             <TodayPage raw={raw} onAdd={openIntake} />
-            <div className="mobile-privacy-panel">{privacyPanel}</div>
-            {firebaseConfigured() && <LocalAiCheck check={localCheck} disabled={busy} />}
           </>
         )}
         {page === 'documents' && (
           <>
-            {
-              <DocumentsLibrary
-                raw={raw}
-                redactions={scrubbed.redactions.length}
-                onOpen={changeText}
-                onAdd={openIntake}
-              />
-            }
-            <details
-              className="r-workflow-drawer"
-              open={
-                tourOpen || pane === 'privacy' || location.hash === '#document-intake'
-                  ? true
-                  : undefined
-              }
-            >
-              <summary>
-                <FileText size={15} />
-                Review original text, privacy & extraction
-                <ChevronRight size={15} />
-              </summary>
-              <div className="r-workflow-body">
-                <div id="document-intake" />
-                <div className="page-heading">
-                  <div>
-                    <span className="eyebrow">YOUR WORDS. YOUR BOUNDARIES.</span>
-                    <h2 className="ws-intake-title">Start with the source.</h2>
-                    <p>Bring your instructions into focus. Keep the original close.</p>
-                  </div>
-                  <span className="page-status">
-                    <LockKeyhole size={14} aria-hidden="true" />
-                    Private by default
-                  </span>
-                </div>
-                <div className="review-steps">
-                  <span className={raw.trim() ? 'done' : 'current'}>
-                    <i>{raw.trim() ? <Check size={13} aria-hidden="true" /> : '1'}</i>Add document
-                  </span>
-                  <ChevronRight size={14} aria-hidden="true" />
-                  <span className={permit ? 'done' : ''}>
-                    <i>{permit ? <Check size={13} aria-hidden="true" /> : '2'}</i>Choose privacy
-                  </span>
-                  <ChevronRight size={14} aria-hidden="true" />
-                  <span>
-                    <i>3</i>Extract & review
-                  </span>
-                </div>
-                <div
-                  className="document-pane-switch"
-                  role="group"
-                  aria-label="Document review panel"
-                >
-                  <button aria-pressed={pane === 'source'} onClick={() => setPane('source')}>
-                    <FileText size={16} aria-hidden="true" />
-                    Original document
-                  </button>
-                  <button aria-pressed={pane === 'privacy'} onClick={() => setPane('privacy')}>
-                    <ShieldCheck size={16} aria-hidden="true" />
-                    Private preview{' '}
-                    {scrubbed.redactions.length > 0 && <small>{scrubbed.redactions.length}</small>}
-                  </button>
-                </div>
-                <div className="document-grid" data-pane={pane}>
-                  <div className="source-panel">
-                    {!intakeOpen && (
-                      <DischargeUploader
-                        key={documentEpoch}
-                        value={raw}
-                        onChange={changeText}
-                        onSample={requestSample}
-                        onPendingChange={setIntakePending}
-                      />
-                    )}
-                    <button
-                      className="mobile-continue button dark"
-                      disabled={!raw.trim()}
-                      onClick={() => {
-                        setPane('privacy');
-                        window.scrollTo({ top: 0 });
-                      }}
-                    >
-                      Continue to privacy <ArrowRight size={17} aria-hidden="true" />
-                    </button>
-                  </div>
-                  <div className="preview-panel">
-                    <PiiScrubberView
-                      document={scrubbed}
-                      reviewed={!!permit}
-                      onReviewed={review}
-                      cloudFirst={
-                        requestedPolicy === 'cloud-first-with-consent' ||
-                        policy === 'cloud-first-with-consent'
-                      }
-                    />
-                  </div>
-                </div>
-                {raw === sample && (
-                  <div className="sample-review-action">
-                    <span>Explore the complete flow with a hand-authored example. No AI call.</span>
-                    <button className="button secondary" onClick={sampleReview}>
-                      Open sample review
-                    </button>
-                  </div>
-                )}
-                <div className="device-readiness">
-                  <span className={connectivity === 'offline' ? 'offline' : ''}>
-                    {connectivity === 'offline'
-                      ? 'Offline · local scan and manual review available'
-                      : 'Connected · photos stay on this device'}
-                  </span>
-                  <p>
-                    {hasLocalModel()
-                      ? 'This browser exposes on-device AI. Model availability is checked when you extract.'
-                      : 'This browser has no supported on-device language model. Use manual entry, or review the cloud privacy choices. Local photo scanning still works.'}
-                  </p>
-                </div>
-                <section className="processing-bar" aria-labelledby="processing-title">
-                  <div className="processing-heading">
-                    <span className="processing-icon">
-                      <ShieldCheck size={22} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h2 id="processing-title">Your document. Your choice.</h2>
-                      <p>
-                        {policy === 'local-only'
-                          ? 'Strict local never falls back to cloud AI.'
-                          : policy === 'local-first-with-consent'
-                            ? 'Balanced tries on-device AI before the approved cloud fallback.'
-                            : 'Best quality tries cloud AI first, using only your approved text.'}
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    className="mode-controls"
-                    role="group"
-                    aria-label="AI processing mode"
-                    data-tour="processing"
-                  >
-                    <button
-                      aria-pressed={policy === 'local-only'}
-                      onClick={() => choosePrivacy('local-only')}
-                    >
-                      <LockKeyhole size={15} aria-hidden="true" />
-                      Strict local
-                    </button>
-                    <button
-                      disabled={!permit || isExtension()}
-                      aria-pressed={policy === 'local-first-with-consent'}
-                      aria-describedby="hybrid-help"
-                      onClick={() => choosePrivacy('local-first-with-consent')}
-                    >
-                      <Cloud size={16} aria-hidden="true" />
-                      Balanced
-                    </button>
-                    <button
-                      disabled={!permit || isExtension() || busy || localCheck.busy}
-                      aria-pressed={policy === 'cloud-first-with-consent'}
-                      onClick={() => choosePrivacy('cloud-first-with-consent')}
-                    >
-                      <Cloud size={16} aria-hidden="true" />
-                      Best quality
-                    </button>
-                  </div>
-                  <button
-                    className="button primary extract-button"
-                    disabled={busy || localCheck.busy || !raw.trim() || !firebaseConfigured()}
-                    aria-describedby={!firebaseConfigured() ? 'ai-setup-help' : undefined}
-                    onClick={() => void analyze()}
-                  >
-                    {busy ? <LoaderCircle size={18} className="spin" aria-hidden="true" /> : null}
-                    {busy ? progressText : 'Extract instructions'}
-                    {!busy && <ArrowRight size={17} aria-hidden="true" />}
-                  </button>
-                  {busy && (
-                    <button className="button secondary" onClick={() => pending.current?.abort()}>
-                      Cancel extraction
-                    </button>
-                  )}
-                  <p className="mode-help" id="hybrid-help">
-                    {permit
-                      ? 'Cloud permission is limited to the text you reviewed.'
-                      : 'Cloud modes require reviewing the preview and explicitly allowing cloud processing.'}
-                  </p>
-                  <span role="status" className="sr-only">
-                    {busy ? progressText : ''}
-                  </span>
-                </section>
-                {!firebaseConfigured() && (
-                  <div className="setup-note" id="ai-setup-help">
-                    <Info size={17} aria-hidden="true" />
-                    <p>
-                      <strong>AI extraction isn’t connected yet.</strong> You can still add
-                      documents and review local redaction.
-                    </p>
-                    <span>SETUP PENDING</span>
-                  </div>
-                )}
-                {error && (
-                  <p className="error" role="alert">
-                    {error}
-                  </p>
-                )}
-                {firebaseConfigured() && <LocalAiCheck disabled={busy} check={localCheck} />}
-              </div>
-            </details>
+            <DocumentsLibrary
+              raw={raw}
+              redactions={scrubbed.redactions.length}
+              onOpen={changeText}
+              onAdd={openIntake}
+            />
+            <section className="doc-device-check" aria-label="On-device local AI check">
+              {firebaseConfigured() && <LocalAiCheck disabled={busy} check={localCheck} />}
+            </section>
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
           </>
         )}
-        {page === 'medicines' && <MedicinesBrowser />}
+
+        {page === 'medicines' && <MedicinesBrowser raw={raw} />}
         {page === 'schedule' && <SchedulePage />}
         {page === 'how-it-works' && (
           <HowItWorks
@@ -722,18 +532,19 @@ export default function App() {
           />
         )}
         {page === 'gp-summary' && <GpSummary />}
+        {page === 'legal' && <LegalPage />}
         {page === 'caregivers' && (
           <>
-            <CareCirclePanel />
-            {(!example || tourOpen) && (
+            <NextStepsPage text={raw} />
+            {!example && (
               <>
                 <details
                   className="r-workflow-drawer"
-                  open={tourOpen || location.hash === '#care-handoff' ? true : undefined}
+                  open={location.hash === '#care-handoff' ? true : undefined}
                 >
                   <summary>
                     <LockKeyhole size={15} />
-                    Encrypted care files & questions for your care team
+                    Share an encrypted copy with family
                     <ChevronRight size={15} />
                   </summary>
                   <div className="r-workflow-body">
@@ -757,16 +568,17 @@ export default function App() {
         <footer>
           <span>
             <span className="footer-status" />
-            Research preview · Fictional documents only
+            {t('footer.research')}
           </span>
           <span>
-            Not for medication or emergency decisions.
-            <a href="#privacy">
-              Privacy & limitations <ArrowUpRightIcon />
+            {t('footer.notFor')}
+            <a href="#legal">
+              {t('chrome.legal')} <ArrowUpRightIcon />
             </a>
           </span>
         </footer>
       </main>
+      {!accepted && page !== 'legal' && <LegalNotice onAccept={() => setAccepted(true)} />}
       <DocumentDialog
         open={intakeOpen}
         showResult={intakeView === 'result'}

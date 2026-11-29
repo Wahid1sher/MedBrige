@@ -9,6 +9,7 @@ import {
   type TourRect,
   type TourRoute,
 } from '../services/appTour';
+import { revealInWorkspace, workspaceScroller } from '../services/scroll';
 
 export function AppTour({
   onNavigate,
@@ -94,16 +95,25 @@ export function AppTour({
         const sidebar = target.closest<HTMLElement>('.sidebar');
         if (sidebar) sidebar.scrollTo({ top: 0, behavior: 'instant' });
         else if (!target.closest('.mobile-nav')) {
+          // The workspace scrolls inside .page-content on web and iPad (see fit.css).
+          const scroller = workspaceScroller(target),
+            frame = scroller?.getBoundingClientRect(),
+            area = scroller ? { width: scroller.clientWidth, height: scroller.clientHeight } : size;
           const r = target.getBoundingClientRect();
-          window.scrollTo({
-            top: tourScrollDestination(
-              { left: r.left, top: r.top, width: r.width, height: r.height },
-              window.scrollY,
-              size,
+          revealInWorkspace(
+            target,
+            tourScrollDestination(
+              {
+                left: r.left,
+                top: scroller ? r.top - (frame?.top ?? 0) : r.top,
+                width: r.width,
+                height: r.height,
+              },
+              scroller ? scroller.scrollTop : window.scrollY,
+              area,
               card?.height ?? 300,
             ),
-            behavior: 'instant',
-          });
+          );
         }
       }
       const bounds = target?.getBoundingClientRect();

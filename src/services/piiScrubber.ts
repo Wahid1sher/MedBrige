@@ -1,3 +1,5 @@
+import { pharmacyContactRanges } from './pharmacy';
+
 /** Local-only text processing. This module has no Firebase or network imports. */
 export type PiiCategory =
   'patient-name' | 'mrn' | 'date-of-birth' | 'phone' | 'ssn' | 'email' | 'address';
@@ -60,6 +62,24 @@ const labels: readonly [PiiCategory, RegExp][] = [
     'patient-name',
     /^[ \t]*(\p{Lu}[\p{L}'’.-]+,?(?:[ \t]+\p{Lu}[\p{L}'’.-]*,?){1,3})(?=[ \t]+(?:MRN|DOB|D\.O\.B\.?|date\s+of\s+birth)\s*[:#=])/gimu,
   ],
+  // Phone photos often lose the colon or add stray marks: "Alex Example | MRN 123", "DoB. 01/01/1950".
+  [
+    'patient-name',
+    /(?:^|[^\p{L}\p{N}])(\p{Lu}[\p{L}'’.-]+,?(?:[ \t]+\p{Lu}[\p{L}'’.-]*,?){1,3})(?=[ \t]*[|•·:,-]?[ \t]*(?:MRN|DOB|DoB|Dob|D\.O\.B\.?|[Dd]ate\s+of\s+[Bb]irth)\b)/gmu,
+  ],
+  [
+    // A name alone on the line just above an MRN or DOB line.
+    'patient-name',
+    /^[ \t]*(\p{Lu}[\p{L}'’.-]+,?(?:[ \t]+\p{Lu}[\p{L}'’.-]*,?){1,3})[ \t]*\r?\n(?=[ \t]*(?:MRN|DOB|DoB|Dob|D\.O\.B\.?|[Dd]ate\s+of\s+[Bb]irth)\b)/gmu,
+  ],
+  [
+    'mrn',
+    /\b(?:MRN|medical\s+record\s+(?:number|no\.?)|patient\s+ID)\b[\s.:#=;|-]*([A-Z]{0,3}-?\d[\d-]{3,})/giu,
+  ],
+  [
+    'date-of-birth',
+    /\b(?:DOB|D\.?O\.?B\b\.?|date\s+of\s+birth|birth\s*date)[\s.:#=;|-]*(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|[A-Z][a-z]{2,8}\.?\s+\d{1,2},?\s+\d{4})/giu,
+  ],
   [
     'mrn',
     /\b(?:MRN|medical\s+record(?:\s+(?:number|no\.?|ID))?|patient\s+(?:ID|number)|n[úu]mero\s+de\s+expediente)\s*[:#=][ \t]*([^\r\n]+)/giu,
@@ -113,7 +133,8 @@ export function scrubPii(input: string, options: ScrubOptions = {}): ScrubbedDoc
     // A fresh RegExp makes this function safe across repeated calls.
     for (const match of input.matchAll(new RegExp(pattern.source, pattern.flags))) {
       const captured = match[1]!;
-      const start = match.index + match[0].length - captured.length;
+      // The value is the last part of the match (some rules end with a newline after it).
+      const start = match.index + match[0].lastIndexOf(captured);
       const boundary = captured.search(nextLabel);
       add(start, start + (boundary < 0 ? captured.length : boundary), category, 'labeled-field');
     }
@@ -126,11 +147,18 @@ export function scrubPii(input: string, options: ScrubOptions = {}): ScrubbedDoc
       (c.category === 'patient-name' || c.category === 'mrn' || c.category === 'date-of-birth'),
   );
   for (const candidate of discovered) {
-    const value = input.slice(candidate.start, candidate.end).trim();
-    if (value.length < (candidate.category === 'mrn' ? 4 : 2) || value.length > 200) continue;
-    const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escape(value)}(?![\\p{L}\\p{N}])`, 'giu');
-    for (const match of input.matchAll(pattern))
-      add(match.index, match.index + match[0].length, candidate.category, 'labeled-field');
+    const found = input.slice(candidate.start, candidate.end).trim();
+    // "VISIT SUMMARY Alex Example" (a heading on the same line): also search for "Alex Example".
+    const values =
+      candidate.category === 'patient-name'
+        ? [found, found.replace(/^(?:\p{Lu}{2,}[ \t]+)+(?=\p{Lu}\p{Ll})/u, '')]
+        : [found];
+    for (const value of new Set(values)) {
+      if (value.length < (candidate.category === 'mrn' ? 4 : 2) || value.length > 200) continue;
+      const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escape(value)}(?![\\p{L}\\p{N}])`, 'giu');
+      for (const match of input.matchAll(pattern))
+        add(match.index, match.index + match[0].length, candidate.category, 'labeled-field');
+    }
   }
   const patterns: readonly [PiiCategory, RegExp][] = [
     ['ssn', /(?<!\d)\d{3}[- ]\d{2}[- ]\d{4}(?!\d)/gu],
@@ -165,13 +193,21 @@ export function scrubPii(input: string, options: ScrubOptions = {}): ScrubbedDoc
         add(match.index, match.index + match[0].length, category, 'user-hint');
     }
   }
+  // A pharmacy is a public business: its own address and phone stay readable, because they are
+  // what the call and directions buttons use. A patient's address and phone are still removed.
+  const pharmacyRanges = pharmacyContactRanges(input);
+  const kept = candidates.filter(
+    (candidate) =>
+      (candidate.category !== 'phone' && candidate.category !== 'address') ||
+      !pharmacyRanges.some((range) => candidate.start < range.end && candidate.end > range.start),
+  );
   const merged: {
     start: number;
     end: number;
     categories: Set<PiiCategory>;
     methods: Set<DetectionMethod>;
   }[] = [];
-  for (const candidate of candidates.sort((a, b) => a.start - b.start || b.end - a.end)) {
+  for (const candidate of kept.sort((a, b) => a.start - b.start || b.end - a.end)) {
     const previous = merged.at(-1);
     if (previous && candidate.start < previous.end) {
       previous.end = Math.max(previous.end, candidate.end);

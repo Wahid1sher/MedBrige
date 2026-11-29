@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type ComponentType } from 'react';
 import {
+  ChevronLeft,
   ArrowRight,
   ArrowUpRight,
   Bell,
@@ -9,6 +10,9 @@ import {
   CircleHelp,
   Clock3,
   Cloud,
+  MapPin,
+  Phone,
+  Navigation,
   Cpu,
   FileText,
   Flame,
@@ -32,10 +36,14 @@ import {
   X,
 } from 'lucide-react';
 import { useWorkspace } from '../state/Workspace';
+import { useLanguage } from '../i18n/Language';
 import { dueEntries, localDay, type PlanMedicine } from '../services/carePlan';
+import { examplePharmacy, findPharmacy, mapsHref, telHref } from '../services/pharmacy';
 import {
   dayPart,
   dayParts,
+  documentExcerpt,
+  documentTitle,
   exampleDocuments,
   recentDays,
   recordedEntries,
@@ -52,9 +60,10 @@ const clock = (value: string) => {
 
 export function WorkspaceExample() {
   const { example, setExample } = useWorkspace();
+  const { t } = useLanguage();
   return (
     <button className="r-example" aria-pressed={example} onClick={() => setExample(!example)}>
-      {example ? 'Fictional example' : 'Explore an example'}
+      {t(example ? 'example.on' : 'example.off')}
       <span className="r-switch" data-on={example}>
         <i />
       </span>
@@ -125,11 +134,8 @@ function Filters({
 }
 function DemoNote() {
   const { example } = useWorkspace();
-  return example ? (
-    <span className="r-demo-note">
-      Fictional example · changes stay separate from your own plan.
-    </span>
-  ) : null;
+  const { t } = useLanguage();
+  return example ? <span className="r-demo-note">{t('example.note')}</span> : null;
 }
 function QuietNote({ children }: { children: ReactNode }) {
   return (
@@ -141,12 +147,13 @@ function QuietNote({ children }: { children: ReactNode }) {
 }
 function EmptyState({ children }: { children: ReactNode }) {
   const { openIntake } = useWorkspace();
+  const { t } = useLanguage();
   return (
     <div className="r-empty">
       <FileText size={25} />
       <p>{children}</p>
       <button className="button dark" onClick={openIntake}>
-        Add your document <ArrowRight size={15} />
+        {t('cta.addDoc')} <ArrowRight size={15} />
       </button>
     </div>
   );
@@ -169,6 +176,7 @@ function Study() {
 }
 
 function PlanList({ date = localDay(), compact = false }: { date?: string; compact?: boolean }) {
+  const { t } = useLanguage();
   const { display, setDisplay } = useWorkspace();
   const today = localDay(),
     entries = recordedEntries(display, date),
@@ -271,7 +279,7 @@ function PlanList({ date = localDay(), compact = false }: { date?: string; compa
   });
   if (!compact)
     return (
-      <div className="r-stack">
+      <div className="r-stack r-day-groups">
         {contents.length ? (
           contents
         ) : (
@@ -289,7 +297,7 @@ function PlanList({ date = localDay(), compact = false }: { date?: string; compa
     <Panel className="r-personal-log">
       <div data-tour="daily-heading">
         <Kicker icon={Sun}>YOUR REVIEWED PLAN</Kicker>
-        <h2>Today, in small steps</h2>
+        <h2 data-tour="day-plan">Today, in small steps</h2>
       </div>
       <p className="r-muted">Your reviewed instructions, one personal check-in at a time.</p>
       <div className="r-progress-label">
@@ -311,11 +319,11 @@ function PlanList({ date = localDay(), compact = false }: { date?: string; compa
       <div className="r-paired-actions">
         <a className="button secondary" href="#schedule">
           <CalendarDays size={14} />
-          Open the schedule
+          {t('cta.openSchedule')}
         </a>
         <a className="button secondary" href="#gp-summary">
           <Printer size={14} />
-          Print for the GP
+          {t('cta.printGp')}
         </a>
       </div>
       <QuietNote>
@@ -414,6 +422,7 @@ function RoutingCard({ source }: { source?: MedicationAnalysis['inferenceSource'
 }
 
 export function TodayPage({ onAdd, raw }: { onAdd: () => void; raw: string }) {
+  const { t } = useLanguage();
   const { display, example, setDisplay } = useWorkspace();
   const entries = dueEntries(display),
     taken = entries.filter((e) => e.status === 'taken').length,
@@ -475,7 +484,7 @@ export function TodayPage({ onAdd, raw }: { onAdd: () => void; raw: string }) {
             Room for a gentler routine.
           </span>
         </div>
-        <aside className="r-panel r-start-card">
+        <aside className="r-panel r-start-card" data-tour="start">
           {example && next ? (
             <>
               <Kicker>NEXT ON YOUR PATH · {clock(next.time)}</Kicker>
@@ -516,7 +525,7 @@ export function TodayPage({ onAdd, raw }: { onAdd: () => void; raw: string }) {
                 its source.
               </p>
               <button className="button dark" onClick={onAdd}>
-                {raw.trim() ? 'Continue your review' : 'Add your document'}
+                {t(raw.trim() ? 'cta.continue' : 'cta.addDoc')}
                 <ArrowRight size={18} />
               </button>
               <small>
@@ -534,16 +543,12 @@ export function TodayPage({ onAdd, raw }: { onAdd: () => void; raw: string }) {
         </div>
         <aside className="r-stack">
           <AtAGlance />
-          <RoutingCard />
           <Panel>
             <Kicker>NEXT STEP</Kicker>
-            <h3>A little clearer, together.</h3>
-            <p>
-              Prepare the plan and your questions for someone you trust. Original documents stay
-              here.
-            </p>
+            <h3>Know what comes next.</h3>
+            <p>Warning signs, follow-ups and questions for your care team, from your own papers.</p>
             <a className="button secondary r-full" href="#caregivers">
-              Open care circle <ArrowRight size={14} />
+              See next steps <ArrowRight size={14} />
             </a>
           </Panel>
         </aside>
@@ -600,15 +605,18 @@ export function DocumentsLibrary({
   onOpen: (s: string) => void;
   onAdd: () => void;
 }) {
+  const { t } = useLanguage();
   const { example, documents, setDocuments } = useWorkspace();
   const [filter, setFilter] = useState('All'),
     [selected, setSelected] = useState(''),
-    [notice, setNotice] = useState('');
+    [notice, setNotice] = useState(''),
+    /* A file opens on a page of its own: the list steps aside and the whole original shows. */
+    [openId, setOpenId] = useState<string | null>(null);
   const currentDoc: SessionDocument[] = raw.trim()
     ? [
         {
           id: 'active',
-          title: 'Current document',
+          title: documentTitle(raw),
           text: raw,
           redactions,
           savedAt: 'Current review',
@@ -639,7 +647,7 @@ export function DocumentsLibrary({
       ...d,
       {
         id: crypto.randomUUID(),
-        title: `Saved document ${d.length + 1}`,
+        title: documentTitle(raw),
         text: raw,
         redactions,
         savedAt: new Date().toLocaleString(),
@@ -648,15 +656,43 @@ export function DocumentsLibrary({
     ]);
     setNotice('Saved in this tab’s memory only. Refreshing clears session documents.');
   }
+  const opened = list.find((d) => d.id === openId);
+  if (opened)
+    return (
+      <section className="r-page r-doc-view">
+        <button className="text-button r-doc-back" onClick={() => setOpenId(null)}>
+          <ChevronLeft size={16} />
+          {t('docs.all')}
+        </button>
+        <header className="r-doc-head">
+          <Kicker icon={FileText}>{t('docs.original')}</Kicker>
+          <h1>{opened.title}</h1>
+          <p>
+            {opened.savedAt} · {opened.meta.detail}
+          </p>
+        </header>
+        <div className="r-doc-full">
+          <DocumentBody text={opened.text} />
+        </div>
+        <div className="r-doc-actions">
+          <a href="#medicines" className="button dark">
+            {t('cta.seeMeds')} <ArrowRight size={15} />
+          </a>
+          <button className="button secondary" onClick={onAdd}>
+            {t('docs.replace')}
+          </button>
+        </div>
+      </section>
+    );
   return (
     <section className="r-page">
       <Intro
-        label="YOUR DOCUMENTS"
+        label={t('docs.label')}
         title={
           <>
-            Everything you were
+            {t('docs.title1')}
             <br />
-            handed, in one place.
+            {t('docs.title2')}
           </>
         }
         action={
@@ -672,7 +708,7 @@ export function DocumentsLibrary({
           </div>
         }
       >
-        Each file keeps its original wording. The reviewed plan sits beside it, never instead of it.
+        {t('docs.sub')}
       </Intro>
       <Filters
         options={['All', 'On-device', 'Cloud', 'Needs attention']}
@@ -688,7 +724,7 @@ export function DocumentsLibrary({
               key={d.id}
               className={`r-file-row ${active?.id === d.id ? 'selected' : ''}`}
               aria-pressed={active?.id === d.id}
-              onClick={() => setSelected(d.id)}
+              onClick={() => setOpenId(d.id)}
             >
               <span className={`r-icon ${d.meta.category === 'Cloud' ? 'warm' : ''}`}>
                 <FileText size={17} />
@@ -741,22 +777,21 @@ export function DocumentsLibrary({
           </p>
         </div>
         <aside className="r-panel r-file-preview">
-          <Kicker>IN THIS FILE</Kicker>
+          <Kicker>{t('docs.inFile')}</Kicker>
           <h2>{active?.title ?? 'Your original, close by.'}</h2>
           <p>{active?.savedAt ?? 'Select a document or add one to begin.'}</p>
           {active && (
             <>
               <div className="r-preview-box">
-                <Kicker>ORIGINAL WORDING</Kicker>
-                <pre>{active.text}</pre>
+                <Kicker>{t('docs.summary')}</Kicker>
+                <p>{documentExcerpt(active.text)}</p>
               </div>
-              <div className="r-preview-box blue">
-                <Kicker>WHAT HAPPENS NEXT</Kicker>
-                <p>
-                  Compare every extracted instruction with the original. Missing details stay
-                  unconfirmed until you review them.
-                </p>
-              </div>
+              <button
+                className="button secondary r-full s-read-original"
+                onClick={() => setOpenId(active.id)}
+              >
+                {t('docs.readOriginal')} <ArrowRight size={15} />
+              </button>
               <dl className="r-facts">
                 <div>
                   <dt>Read by</dt>
@@ -811,11 +846,11 @@ export function DocumentsLibrary({
 }
 
 const quickTimes = [
-  { label: 'Morning', time: '08:00' },
-  { label: 'Midday', time: '12:00' },
-  { label: 'Evening', time: '18:00' },
-  { label: 'Bedtime', time: '21:00' },
-];
+  { label: 'meds.morning', time: '08:00' },
+  { label: 'meds.midday', time: '12:00' },
+  { label: 'meds.evening', time: '18:00' },
+  { label: 'meds.bedtime', time: '21:00' },
+] as const;
 const blankMedicine = { name: '', strength: '', dose: '', frequency: '', timing: '' };
 /** Add a medicine by hand: only a name is required. It is labelled as entered by you. */
 function AddMedicineForm({ onDone }: { onDone: (id: string | null) => void }) {
@@ -906,7 +941,9 @@ function TimePicker({
   medicine: PlanMedicine;
   onChange: (times: string[]) => void;
 }) {
-  const [custom, setCustom] = useState('');
+  const { t } = useLanguage();
+  const [custom, setCustom] = useState(''),
+    [showCustom, setShowCustom] = useState(false);
   const toggle = (time: string) =>
     onChange(
       medicine.times.includes(time)
@@ -915,7 +952,7 @@ function TimePicker({
     );
   return (
     <div className="s-times">
-      <Kicker icon={Clock3}>WHEN WILL YOU TAKE IT?</Kicker>
+      <Kicker icon={Clock3}>{t('meds.when')}</Kicker>
       {medicine.suggested && medicine.times.length > 0 && (
         <p className="s-hint s-suggested">
           Suggested from “{medicine.frequency}”. Tap a time to change it, or use the times your care
@@ -930,7 +967,7 @@ function TimePicker({
             onClick={() => toggle(time)}
           >
             {medicine.times.includes(time) && <Check size={13} />}
-            {label}
+            {t(label)}
             <small>{clock(time)}</small>
           </button>
         ))}
@@ -946,54 +983,143 @@ function TimePicker({
             ))}
         </div>
       )}
-      <form
-        className="s-time-custom"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (custom && !medicine.times.includes(custom)) toggle(custom);
-          setCustom('');
-        }}
-      >
-        <label>
-          <span className="sr-only">Another time</span>
-          <input type="time" value={custom} onChange={(e) => setCustom(e.target.value)} />
-        </label>
-        <button className="button secondary" disabled={!custom || medicine.times.length >= 8}>
+      {showCustom ? (
+        <form
+          className="s-time-custom"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (custom && !medicine.times.includes(custom)) toggle(custom);
+            setCustom('');
+            setShowCustom(false);
+          }}
+        >
+          <label>
+            <span className="sr-only">Another time</span>
+            <input
+              type="time"
+              autoFocus
+              value={custom}
+              onChange={(e) => setCustom(e.target.value)}
+            />
+          </label>
+          <button className="button secondary" disabled={!custom || medicine.times.length >= 8}>
+            <Plus size={13} />
+            Add time
+          </button>
+        </form>
+      ) : (
+        <button className="text-button s-other-time" onClick={() => setShowCustom(true)}>
           <Plus size={13} />
-          Add time
+          {t('meds.anotherTime')}
         </button>
-      </form>
-      <small className="s-hint">
-        Use the times your doctor or pharmacist told you. As-needed medicines can stay without a
-        time.
-      </small>
+      )}
     </div>
   );
 }
-export function MedicinesBrowser() {
+/**
+ * The uploaded wording, kept as it was written: line breaks stay, blank lines separate
+ * paragraphs, and a short ALL-CAPS line reads as a heading.
+ */
+function DocumentBody({ text }: { text: string }) {
+  const blocks: string[] = [];
+  let buffer: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) {
+      if (buffer.length) {
+        blocks.push(buffer.join('\n'));
+        buffer = [];
+      }
+      continue;
+    }
+    buffer.push(line.trimEnd());
+  }
+  if (buffer.length) blocks.push(buffer.join('\n'));
+  return (
+    <div className="r-doc-text">
+      {blocks.map((block, index) => {
+        const heading =
+          !block.includes('\n') &&
+          block.length <= 64 &&
+          block === block.toUpperCase() &&
+          /\p{L}/u.test(block) &&
+          !/[.!?]$/.test(block);
+        return heading ? <h3 key={index}>{block}</h3> : <p key={index}>{block}</p>;
+      })}
+    </div>
+  );
+}
+
+/** The pharmacy named in the papers, with directions and a call button. Nothing is sent. */
+function PharmacyCard({ text }: { text: string }) {
+  const { example } = useWorkspace();
+  const { t } = useLanguage();
+  const pharmacy = example ? examplePharmacy : findPharmacy(text);
+  return (
+    <section className="r-panel r-pharmacy">
+      <Kicker icon={MapPin}>{t('ph.title')}</Kicker>
+      {pharmacy ? (
+        <>
+          <h3>{pharmacy.name}</h3>
+          {pharmacy.address && <p className="r-pharmacy-address">{pharmacy.address}</p>}
+          {pharmacy.hours && <small>{pharmacy.hours}</small>}
+          <div className="r-pharmacy-actions">
+            <a
+              className="button dark"
+              href={mapsHref(pharmacy)}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              <Navigation size={15} /> {t('ph.directions')}
+            </a>
+            {pharmacy.phone && (
+              <a className="button secondary" href={telHref(pharmacy.phone)}>
+                <Phone size={15} /> {t('ph.call')} {pharmacy.phone}
+              </a>
+            )}
+          </div>
+          <p className="r-footnote">{t('ph.note')}</p>
+        </>
+      ) : (
+        <p className="r-muted">{t('ph.none')}</p>
+      )}
+    </section>
+  );
+}
+
+export function MedicinesBrowser({ raw = '' }: { raw?: string }) {
+  const { t } = useLanguage();
   const { display, setDisplay, example } = useWorkspace();
+  const toCheck = display.medicines.filter((m) => !m.confirmed).length,
+    checkedCount = display.medicines.length - toCheck;
   const [selected, setSelected] = useState(''),
-    [filter, setFilter] = useState('All'),
+    [tab, setTab] = useState<'check' | 'done'>(toCheck || !checkedCount ? 'check' : 'done'),
+    // Phones show the list or one medicine at a time, so nothing needs a long scroll.
+    [detailOpen, setDetailOpen] = useState(false),
     [adding, setAdding] = useState(false);
   useEffect(() => {
     const open = () => setAdding(true);
     window.addEventListener('medbrige:add-medicine', open);
     return () => window.removeEventListener('medbrige:add-medicine', open);
   }, []);
-  const visible = display.medicines.filter(
-      (m) =>
-        filter === 'All' ||
-        (filter === 'As needed'
-          ? /as needed|prn/i.test(`${m.status} ${m.frequency}`)
-          : filter === 'To check'
-            ? !m.confirmed
-            : m.times.some((t) => dayPart(t) === filter)),
-    ),
+  const visible = display.medicines.filter((m) => (tab === 'check' ? !m.confirmed : m.confirmed)),
     active = visible.find((m) => m.id === selected) ?? visible[0];
   const entries = dueEntries(display),
     taken = entries.filter((e) => e.status === 'taken').length,
-    next = entries.find((e) => e.medicine.id === active?.id && e.status !== 'taken'),
-    toCheck = display.medicines.filter((m) => !m.confirmed).length;
+    next = entries.find((e) => e.medicine.id === active?.id && e.status !== 'taken');
+  /** Mark one checked and go straight to the next medicine still to check. */
+  function markChecked(id: string) {
+    update(id, { confirmed: true });
+    const following = display.medicines.find((m) => !m.confirmed && m.id !== id);
+    setDetailOpen(false);
+    if (following) setSelected(following.id);
+    else setTab('done');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function open(id: string) {
+    setSelected(id);
+    setDetailOpen(true);
+    if (matchMedia('(max-width: 900px)').matches) window.scrollTo({ top: 0 });
+  }
   function update(id: string, change: Partial<PlanMedicine>) {
     setDisplay((s) => ({
       ...s,
@@ -1017,70 +1143,74 @@ export function MedicinesBrowser() {
   }
   function status(m: PlanMedicine) {
     return /paused|stop|hold/i.test(m.status ?? '')
-      ? 'Paused'
+      ? ('meds.statusPaused' as const)
       : /as needed|prn/i.test(`${m.status} ${m.frequency}`)
-        ? 'As needed'
+        ? ('meds.statusNeeded' as const)
         : m.confirmed
-          ? 'Checked'
-          : 'To check';
+          ? ('meds.statusChecked' as const)
+          : ('meds.statusToCheck' as const);
   }
   return (
-    <section className="r-page">
+    <section className="r-page s-meds-page">
       <Intro
         icon={Pill}
-        label="YOUR MEDICINES"
-        title={
-          <>
-            Your medicines.
-            <br />
-            One simple rhythm.
-          </>
-        }
+        label={t('meds.label')}
+        title={t('meds.title')}
         action={
           <>
             <span className="r-glass-chip">
               <Check size={13} />
-              {taken} taken today
+              {t('meds.takenToday', { n: taken })}
             </span>
             <button className="button dark s-add-button" onClick={() => setAdding(true)}>
               <Plus size={15} />
-              Add a medicine
+              {t('meds.add')}
             </button>
           </>
         }
       >
-        Check each medicine against your papers, pick when you take it, and you’re done.
+        {t('meds.sub')}
       </Intro>
-      <Filters
-        options={['All', 'To check', 'Morning', 'Midday', 'Evening', 'Night', 'As needed']}
-        value={filter}
-        onChange={setFilter}
-        label="Medicine filter"
-      />
+      <div
+        className="s-tabs"
+        role="tablist"
+        aria-label={t('nav.medicines')}
+        data-tour="medicine-tabs"
+      >
+        {(
+          [
+            ['check', t('meds.tabCheck'), toCheck],
+            ['done', t('meds.tabDone'), checkedCount],
+          ] as const
+        ).map(([id, label, count]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => {
+              setTab(id);
+              setDetailOpen(false);
+            }}
+          >
+            {id === 'done' ? <Check size={15} /> : <CircleHelp size={15} />}
+            {label}
+            <span>{count}</span>
+          </button>
+        ))}
+      </div>
       <DemoNote />
       {adding && (
         <AddMedicineForm
           onDone={(id) => {
             setAdding(false);
             if (id) {
-              setFilter('All');
-              setSelected(id);
+              setTab('check');
+              open(id);
             }
           }}
         />
       )}
-      {display.medicines.length > 0 && toCheck > 0 && (
-        <div className="s-banner" role="status">
-          <CircleHelp size={16} />
-          <span>
-            <strong>
-              {toCheck} medicine{toCheck === 1 ? '' : 's'} to check.
-            </strong>{' '}
-            Choose one, compare it with your papers, check its times, then press “Mark as checked”.
-          </span>
-        </div>
-      )}
-      <div className="r-page-grid">
+      <div className={`r-page-grid s-meds ${detailOpen ? 'show-detail' : ''}`}>
         <div className="r-stack r-medicine-list">
           {visible.map((m) => {
             const logged =
@@ -1091,15 +1221,7 @@ export function MedicinesBrowser() {
                 key={m.id}
                 className={`r-medicine-row ${active?.id === m.id ? 'selected' : ''}`}
                 aria-pressed={active?.id === m.id}
-                onClick={() => {
-                  setSelected(m.id);
-                  if (matchMedia('(max-width: 900px)').matches)
-                    requestAnimationFrame(() =>
-                      document
-                        .querySelector('.r-selected-medicine')
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-                    );
-                }}
+                onClick={() => open(m.id)}
               >
                 <span className={`r-icon ${logged ? 'solid' : ''}`}>
                   {logged ? <Check size={17} /> : <Pill size={17} />}
@@ -1107,15 +1229,15 @@ export function MedicinesBrowser() {
                 <span className="r-file-copy">
                   <strong>
                     {m.name}
-                    <Chip warm={!m.confirmed}>{status(m)}</Chip>
+                    <Chip warm={!m.confirmed}>{t(status(m))}</Chip>
                   </strong>
                   <small>
                     {[m.strength, m.dose, m.frequency].filter(Boolean).join(' · ') ||
-                      'Details not found. Check your papers.'}
+                      t('meds.noDetails')}
                   </small>
                   <span>
                     <Clock3 size={11} />
-                    {m.times.length ? m.times.map(clock).join(', ') : 'No times chosen yet'}
+                    {m.times.length ? m.times.map(clock).join(', ') : t('meds.noTimes')}
                   </span>
                 </span>
                 <ChevronRight size={15} />
@@ -1124,47 +1246,53 @@ export function MedicinesBrowser() {
           })}
           {!visible.length && (
             <Panel>
-              {display.medicines.length ? (
+              {!display.medicines.length ? (
+                <EmptyState>{t('meds.empty')}</EmptyState>
+              ) : tab === 'check' ? (
                 <div className="r-empty">
-                  <p>No medicines match this filter.</p>
+                  <p>
+                    <strong>{t('meds.allChecked')}</strong> {t('meds.onDay')}
+                  </p>
+                  <button className="button dark" onClick={() => (location.hash = '#overview')}>
+                    {t('meds.seeDay')}
+                  </button>
                 </div>
               ) : (
-                <EmptyState>
-                  Add your discharge papers and MedBrige will find the medicines, or add one
-                  yourself.
-                </EmptyState>
+                <div className="r-empty">
+                  <p>{t('meds.nothingChecked')}</p>
+                </div>
               )}
             </Panel>
           )}
-          <QuietNote>
-            <strong>One thing to keep close</strong>
-            <br />
-            This app does not check drug interactions or decide treatment. Confirm your current list
-            with your pharmacist.
-          </QuietNote>
+          <p className="s-safety-line">{t('meds.safety')}</p>
+          <PharmacyCard text={raw} />
         </div>
         <aside className="r-stack">
           <Panel className="r-selected-medicine">
+            <button className="text-button s-back" onClick={() => setDetailOpen(false)}>
+              <ChevronLeft size={15} />
+              {t(tab === 'check' ? 'meds.tabCheck' : 'meds.tabDone')}
+            </button>
             <div data-tour="medicine-heading">
-              <Kicker>SELECTED MEDICINE</Kicker>
-              <h2>{active?.name ?? 'Choose a medicine'}</h2>
+              <Kicker>{t('meds.selected')}</Kicker>
+              <h2>{active?.name ?? t('meds.choose')}</h2>
               <p>
                 {active
                   ? [active.strength, active.route].filter(Boolean).join(' · ') ||
-                    'Strength not found in the papers'
-                  : 'Pick one from the list to check it and choose its times.'}
+                    t('meds.noStrength')
+                  : t('meds.pickOne')}
               </p>
             </div>
             {active && (
               <>
                 <div className="r-two-boxes">
                   <div>
-                    <Kicker>AMOUNT</Kicker>
-                    <strong>{active.dose || 'Not found'}</strong>
+                    <Kicker>{t('meds.amount')}</Kicker>
+                    <strong>{active.dose || t('meds.notFound')}</strong>
                   </div>
                   <div>
-                    <Kicker>HOW OFTEN</Kicker>
-                    <strong>{active.frequency || 'Not found'}</strong>
+                    <Kicker>{t('meds.howOften')}</Kicker>
+                    <strong>{active.frequency || t('meds.notFound')}</strong>
                   </div>
                 </div>
                 {(active.timing || active.duration || active.status) && (
@@ -1177,9 +1305,9 @@ export function MedicinesBrowser() {
                 <details className="r-source-quote" open={!active.confirmed}>
                   <summary>
                     <FileText size={12} />
-                    Original wording
+                    {t('meds.original')}
                   </summary>
-                  <blockquote>{active.quote || 'No source quote entered.'}</blockquote>
+                  <blockquote>{active.quote || t('meds.noQuote')}</blockquote>
                 </details>
                 <TimePicker
                   medicine={active}
@@ -1190,16 +1318,15 @@ export function MedicinesBrowser() {
                 <button
                   className={`button r-full s-check-button ${active.confirmed ? 'on' : 'dark'}`}
                   aria-pressed={active.confirmed}
-                  onClick={() => update(active.id, { confirmed: !active.confirmed })}
+                  onClick={() =>
+                    active.confirmed
+                      ? update(active.id, { confirmed: false })
+                      : markChecked(active.id)
+                  }
                 >
                   <Check size={15} />
-                  {active.confirmed ? 'Checked · tap to undo' : 'Mark as checked'}
+                  {t(active.confirmed ? 'meds.checkedUndo' : 'meds.markChecked')}
                 </button>
-                <small className="s-hint">
-                  {active.confirmed
-                    ? 'It matches your papers and appears on your day.'
-                    : `Press when it matches your papers${active.times.length ? ' and the times are right' : ''}.`}
-                </small>
                 {next && (
                   <button
                     className="button secondary r-full"
@@ -1211,7 +1338,7 @@ export function MedicinesBrowser() {
                     }
                   >
                     <Check size={14} />
-                    Record {clock(next.time)} taken
+                    {t('meds.recordTaken', { time: clock(next.time) })}
                   </button>
                 )}
                 <div className="s-row-actions">
@@ -1229,11 +1356,11 @@ export function MedicinesBrowser() {
                     }}
                   >
                     <CircleHelp size={14} />
-                    Ask my care team
+                    {t('meds.askTeam')}
                   </button>
                   <button className="text-button s-danger" onClick={() => remove(active.id)}>
                     <Trash2 size={14} />
-                    Remove
+                    {t('meds.remove')}
                   </button>
                 </div>
               </>
@@ -1246,6 +1373,7 @@ export function MedicinesBrowser() {
 }
 
 export function SchedulePage() {
+  const { t } = useLanguage();
   const { display, setDisplay, example } = useWorkspace();
   const [date, setDate] = useState(localDay),
     [reminders, setReminders] = useState(false),
@@ -1283,12 +1411,12 @@ export function SchedulePage() {
     <section className="r-page">
       <Intro
         icon={CalendarDays}
-        label="YOUR SCHEDULE"
+        label={t('schedule.label')}
         title={
           <>
-            The day,
+            {t('schedule.title1')}
             <br />
-            in four quiet parts.
+            {t('schedule.title2')}
           </>
         }
         action={
@@ -1299,13 +1427,12 @@ export function SchedulePage() {
             </span>
             <a href="#gp-summary" className="button secondary">
               <Printer size={14} />
-              Print for the GP
+              {t('cta.printGp')}
             </a>
           </div>
         }
       >
-        Your reviewed times, grouped by the part of the day they belong to. Record what happened, at
-        your own pace.
+        {t('schedule.sub')}
       </Intro>
       <DemoNote />
       <div className="r-page-grid">
@@ -1488,14 +1615,8 @@ export function SchedulePage() {
             </p>
           </Panel>
           <Panel>
-            <Kicker>EVERY SMALL STEP COUNTS</Kicker>
-            <p>
-              A personal record can help you remember what happened and bring clearer questions to
-              your care team.
-            </p>
-            <QuietNote>
-              Missed one? Read your original instructions and ask your pharmacist.
-            </QuietNote>
+            <Kicker>MISSED ONE?</Kicker>
+            <p>Read your original instructions and ask your pharmacist.</p>
             <a href="#how-it-works" className="r-text-link">
               How the plan is built <ArrowUpRight size={12} />
             </a>
@@ -1854,6 +1975,7 @@ export function HowItWorks({
   redactions: number;
   runtimeStatus: string;
 }) {
+  const { t } = useLanguage();
   const { display, example, openIntake } = useWorkspace();
   const source = analysis?.inferenceSource,
     medications = example
@@ -1901,7 +2023,7 @@ export function HowItWorks({
     },
     {
       icon: Users,
-      title: 'Share with the care circle',
+      title: 'Know your next steps',
       text: 'An encrypted care file carries your reviewed entries and questions. Originals are excluded.',
       badge: 'Encrypted file',
     },
@@ -1910,12 +2032,12 @@ export function HowItWorks({
     <section className="r-page r-how">
       <Intro
         icon={Cpu}
-        label="HOW IT WORKS"
+        label={t('how.label')}
         title={
           <>
-            Two models.
+            {t('how.title1')}
             <br />
-            One quiet decision.
+            {t('how.title2')}
           </>
         }
         action={
@@ -1925,8 +2047,7 @@ export function HowItWorks({
           </span>
         }
       >
-        Keep what can stay on this device, choose what may leave, and review every instruction
-        against the original.
+        {t('how.sub')}
       </Intro>
       <div className="r-how-grid">
         <Panel className="r-decision">
@@ -2004,147 +2125,6 @@ export function HowItWorks({
           </Panel>
         </aside>
       </div>
-      <Panel className="r-stack-description">
-        <div className="r-panel-topline">
-          <div>
-            <Kicker icon={Cpu}>THE FIREBASE STACK</Kicker>
-            <h2>What each piece is responsible for</h2>
-          </div>
-          <Chip>App Check for cloud AI</Chip>
-        </div>
-        <div className="r-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>PRODUCT</th>
-                <th>ROLE</th>
-                <th>WHAT IT DOES HERE</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                [
-                  'Firebase AI Logic',
-                  'Hybrid inference',
-                  'Runs generative extraction through the official Firebase SDK.',
-                ],
-                [
-                  'App Check',
-                  'Request attestation',
-                  'Protects cloud calls with the configured app attestation provider.',
-                ],
-                [
-                  'Authentication',
-                  'Account foundation',
-                  'Initialized; caregiver account flows are not implemented.',
-                ],
-                [
-                  'Firestore',
-                  'Database foundation',
-                  'Initialized; real-time family sharing is not implemented.',
-                ],
-                [
-                  'Local OCR',
-                  'Photo to text',
-                  'Bundled Tesseract reads images locally, including English and Spanish.',
-                ],
-                [
-                  'Encrypted handoff',
-                  'Private care sharing',
-                  'Passphrase-protected files contain reviewed entries, questions and check-ins.',
-                ],
-              ].map((row) => (
-                <tr key={row[0]}>
-                  {row.map((cell, i) => (
-                    <td key={i}>{cell}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="r-blue-note">
-          <Cpu size={15} />
-          <span>
-            <strong>Runtime proof.</strong>{' '}
-            {source === 'cloud'
-              ? 'The last result reported cloud inference.'
-              : source === 'on-device'
-                ? 'The last result reported on-device inference.'
-                : source === 'sample'
-                  ? 'The current draft is a hand-authored example, not AI output.'
-                  : 'No completed extraction in this session.'}{' '}
-            Model revision requires separate Chrome verification.
-          </span>
-        </div>
-      </Panel>
-      <Panel className="r-parser">
-        <div className="r-panel-topline">
-          <div>
-            <Kicker icon={FileText}>PARSER CHECK</Kicker>
-            <h2>
-              {example
-                ? 'The fictional example, in its own words'
-                : 'What the last extraction returned'}
-            </h2>
-            <p>
-              {example
-                ? 'Hand-authored example entries are labeled. This table is not a live parser result.'
-                : 'Every AI field is checked against quoted source evidence before a draft is accepted.'}
-            </p>
-          </div>
-          <div className="r-chip-row">
-            <Chip>{medications.length} entries</Chip>
-            <Chip warm>Human review required</Chip>
-          </div>
-        </div>
-        <div className="r-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>STATUS</th>
-                <th>LINE FROM THE SOURCE</th>
-                <th>RESULT</th>
-              </tr>
-            </thead>
-            <tbody>
-              {medications.map((m) => (
-                <tr key={m.id}>
-                  <td>
-                    <Chip warm={/paused|stop|hold/i.test(m.status ?? '')}>
-                      {/paused|stop|hold/i.test(m.status ?? '')
-                        ? 'Paused in source'
-                        : example
-                          ? 'Example'
-                          : 'Draft'}
-                    </Chip>
-                  </td>
-                  <td>{m.quote}</td>
-                  <td>
-                    {m.name} {m.strength}
-                  </td>
-                </tr>
-              ))}
-              {!medications.length && (
-                <tr>
-                  <td colSpan={3}>
-                    Add a document and complete extraction to see source-linked results here.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="r-limitations">
-          <Kicker>STILL NEEDS YOUR CARE TEAM</Kicker>
-          <ul>
-            <li>Drug interactions and clinical decisions are not checked.</li>
-            <li>Photo recognition can miss or misread text.</li>
-            <li>Complex tapers and unclear instructions need review.</li>
-            <li>On-device model availability varies by browser and device.</li>
-          </ul>
-        </div>
-      </Panel>
       <div className="r-impact-grid">
         <Panel>
           <strong>1 in 5</strong>
@@ -2163,28 +2143,154 @@ export function HowItWorks({
           <p>original photos sent to cloud AI</p>
         </Panel>
       </div>
-      <Panel className="r-last-step">
-        <div>
-          <h2>If the local model isn’t there</h2>
-          <p>
-            Strict local stays local and reports the problem. You can review manually, or explicitly
-            approve the masked text before choosing a cloud mode.
-          </p>
-        </div>
-        <div className="r-chip-row">
-          <Chip>
-            <Cpu size={12} />
-            On-device
-          </Chip>
-          <Chip warm>
-            <Cloud size={12} />
-            Cloud with approval
-          </Chip>
-          <button className="button dark" onClick={openIntake}>
-            Add a document <Plus size={14} />
-          </button>
-        </div>
-      </Panel>
+      <details className="r-more">
+        <summary>
+          <Cpu size={16} aria-hidden />
+          <span>Under the hood: the Firebase stack, and what the parser returned</span>
+          <ChevronRight size={16} aria-hidden className="r-more-arrow" />
+        </summary>
+        <Panel className="r-stack-description">
+          <div className="r-panel-topline">
+            <div>
+              <Kicker icon={Cpu}>THE FIREBASE STACK</Kicker>
+              <h2>What each piece is responsible for</h2>
+            </div>
+            <Chip>App Check for cloud AI</Chip>
+          </div>
+          <div className="r-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>PRODUCT</th>
+                  <th>ROLE</th>
+                  <th>WHAT IT DOES HERE</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  [
+                    'Firebase AI Logic',
+                    'Hybrid inference',
+                    'Runs generative extraction through the official Firebase SDK.',
+                  ],
+                  [
+                    'App Check',
+                    'Request attestation',
+                    'Protects cloud calls with the configured app attestation provider.',
+                  ],
+                  [
+                    'Authentication',
+                    'Account foundation',
+                    'Initialized; caregiver account flows are not implemented.',
+                  ],
+                  [
+                    'Firestore',
+                    'Database foundation',
+                    'Initialized; real-time family sharing is not implemented.',
+                  ],
+                  [
+                    'Local OCR',
+                    'Photo to text',
+                    'Bundled Tesseract reads images locally, including English and Spanish.',
+                  ],
+                  [
+                    'Encrypted handoff',
+                    'Private care sharing',
+                    'Passphrase-protected files contain reviewed entries, questions and check-ins.',
+                  ],
+                ].map((row) => (
+                  <tr key={row[0]}>
+                    {row.map((cell, i) => (
+                      <td key={i}>{cell}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="r-blue-note">
+            <Cpu size={15} />
+            <span>
+              <strong>Runtime proof.</strong>{' '}
+              {source === 'cloud'
+                ? 'The last result reported cloud inference.'
+                : source === 'on-device'
+                  ? 'The last result reported on-device inference.'
+                  : source === 'sample'
+                    ? 'The current draft is a hand-authored example, not AI output.'
+                    : 'No completed extraction in this session.'}{' '}
+              Model revision requires separate Chrome verification.
+            </span>
+          </div>
+        </Panel>
+        <Panel className="r-parser">
+          <div className="r-panel-topline">
+            <div>
+              <Kicker icon={FileText}>PARSER CHECK</Kicker>
+              <h2>
+                {example
+                  ? 'The fictional example, in its own words'
+                  : 'What the last extraction returned'}
+              </h2>
+              <p>
+                {example
+                  ? 'Hand-authored example entries are labeled. This table is not a live parser result.'
+                  : 'Every AI field is checked against quoted source evidence before a draft is accepted.'}
+              </p>
+            </div>
+            <div className="r-chip-row">
+              <Chip>{medications.length} entries</Chip>
+              <Chip warm>Human review required</Chip>
+            </div>
+          </div>
+          <div className="r-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>STATUS</th>
+                  <th>LINE FROM THE SOURCE</th>
+                  <th>RESULT</th>
+                </tr>
+              </thead>
+              <tbody>
+                {medications.map((m) => (
+                  <tr key={m.id}>
+                    <td>
+                      <Chip warm={/paused|stop|hold/i.test(m.status ?? '')}>
+                        {/paused|stop|hold/i.test(m.status ?? '')
+                          ? 'Paused in source'
+                          : example
+                            ? 'Example'
+                            : 'Draft'}
+                      </Chip>
+                    </td>
+                    <td>{m.quote}</td>
+                    <td>
+                      {m.name} {m.strength}
+                    </td>
+                  </tr>
+                ))}
+                {!medications.length && (
+                  <tr>
+                    <td colSpan={3}>
+                      Add a document and complete extraction to see source-linked results here.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="r-limitations">
+            <Kicker>STILL NEEDS YOUR CARE TEAM</Kicker>
+            <ul>
+              <li>Drug interactions and clinical decisions are not checked.</li>
+              <li>Photo recognition can miss or misread text.</li>
+              <li>Complex tapers and unclear instructions need review.</li>
+              <li>On-device model availability varies by browser and device.</li>
+            </ul>
+          </div>
+        </Panel>
+      </details>
     </section>
   );
 }

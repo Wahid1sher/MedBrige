@@ -1,0 +1,959 @@
+/* One-screen workspace for the web and iPad.
+   The shell is exactly one viewport tall, so a page never scrolls the window: the page area
+   scrolls instead. Type stays at a readable size — the page block may scale, but never below
+   one reading size for every tab, never a size an older reader would struggle with. */
+
+@media (min-width: 768px) and (min-height: 520px) {
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    overflow: hidden;
+  }
+  .app-shell {
+    height: 100dvh;
+    min-height: 0;
+  }
+  .main-shell {
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .topbar {
+    flex: 0 0 auto;
+  }
+  /* The page fills the space under the top bar; the footer rests on the bottom edge.
+     One width for every tab: a page never hugs its own content. */
+  .page-content {
+    flex: 1 1 auto;
+    align-self: stretch;
+    width: 100%;
+    min-height: 0;
+    max-width: 1600px;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Reserve the scrollbar so a page never changes width when it starts scrolling. */
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff5c transparent;
+  }
+  .page-content > footer {
+    margin-top: auto;
+    flex: 0 0 auto;
+  }
+  .page-content > .r-page,
+  .page-content > .ws-gp,
+  .page-content > .r-workflow-drawer {
+    flex: 0 0 auto;
+  }
+  .skip-link {
+    z-index: 200;
+  }
+  .page-content::-webkit-scrollbar {
+    width: 10px;
+  }
+  .page-content::-webkit-scrollbar-thumb {
+    background: #ffffff4d;
+    border-radius: 99px;
+  }
+
+  /* ---------- Laptop and tablet heights: tighter spacing, same readable type ---------- */
+  @media (max-height: 1100px) {
+    .topbar {
+      height: 66px;
+      padding-inline: 26px;
+    }
+    .header-actions {
+      gap: 14px;
+    }
+    .page-content {
+      padding: 14px 28px 6px;
+    }
+    .page-content > footer {
+      padding: 12px 0 6px;
+    }
+    .prototype-callout {
+      margin-bottom: 10px;
+    }
+    .r-intro {
+      padding: 0 0 14px;
+    }
+    .r-intro h1 {
+      font-size: clamp(32px, 2.9vw, 42px);
+      letter-spacing: -1.4px;
+      line-height: 1.05;
+      margin: 6px 0;
+    }
+    .r-intro > div > p {
+      font-size: 15px;
+      line-height: 1.55;
+    }
+    .r-kicker {
+      font-size: 11.5px;
+      letter-spacing: 1.2px;
+    }
+    .r-page .button {
+      min-height: 42px;
+      padding: 9px 17px;
+      font-size: 13.5px;
+    }
+    .r-header-button-row {
+      gap: 8px;
+    }
+    .r-panel {
+      padding: 18px 20px;
+      border-radius: 22px;
+    }
+    .r-panel h2 {
+      font-size: 20px;
+      margin: 6px 0 8px;
+    }
+    .r-panel h3 {
+      font-size: 15px;
+    }
+    .r-panel p {
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 8px 0;
+    }
+    .r-panel small {
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .r-stack {
+      gap: 14px;
+    }
+    .r-page-grid {
+      gap: 16px;
+    }
+
+    /* Today */
+    .r-day-toolbar {
+      padding: 0 0 6px;
+    }
+    .r-day-hero {
+      min-height: 0;
+      padding: 0 0 14px;
+      gap: 22px;
+      grid-template-columns: minmax(0, 1fr) 330px;
+    }
+    .r-day-copy {
+      padding-top: 0;
+    }
+    .r-day-copy > p:first-child {
+      font-size: 14px;
+      margin: 0 0 4px;
+    }
+    .r-day-copy h1 {
+      font-size: clamp(32px, 2.8vw, 42px);
+      letter-spacing: -1.7px;
+      line-height: 1.02;
+      margin: 0 0 10px;
+    }
+    .r-day-copy > p {
+      font-size: 14.5px;
+      line-height: 1.55;
+      margin: 0 0 10px;
+      max-width: 470px;
+    }
+    .r-engine-labels {
+      gap: 14px;
+      font-size: 12.5px;
+    }
+    .r-start-card {
+      padding: 18px 20px;
+      border-radius: 24px;
+    }
+    .r-start-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      margin: 0 0 10px;
+    }
+    .r-start-card > .r-kicker {
+      margin-bottom: 6px;
+    }
+    .r-start-card h2 {
+      font-size: 22px;
+      margin: 0 0 8px;
+    }
+    .r-start-card > p {
+      font-size: 13.5px;
+      line-height: 1.55;
+      margin: 0 0 12px;
+    }
+    .r-start-card > .button {
+      min-height: 44px;
+    }
+    .r-start-card > small {
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .r-study {
+      min-height: 0;
+      padding: 14px 18px;
+    }
+    .r-study > p {
+      font-size: clamp(16px, 1.2vw, 19px);
+      line-height: 1.45;
+      margin-bottom: 6px;
+    }
+    .r-study > small {
+      font-size: 11px;
+    }
+    .r-home-grid {
+      grid-template-columns: minmax(0, 1fr) 342px;
+    }
+
+    /* The reviewed plan and the glance card */
+    .r-personal-log {
+      padding: 16px 20px;
+    }
+    .r-personal-log h2 {
+      font-size: 18px;
+      margin: 6px 0 3px;
+    }
+    .r-personal-log > p {
+      margin: 4px 0 0;
+      font-size: 13px;
+    }
+    .r-personal-log > .r-progress-label {
+      margin-top: 10px;
+    }
+    .r-progress-label {
+      font-size: 12px;
+    }
+    .r-progress {
+      margin-top: 6px;
+    }
+    .r-small-day-group {
+      margin-top: 12px;
+    }
+    .r-small-day-group > header {
+      margin-bottom: 2px;
+    }
+    .r-dose-toggle {
+      padding: 7px 6px;
+      min-height: 44px;
+    }
+    .r-dose-toggle small {
+      font-size: 12.5px;
+      margin-top: 1px;
+    }
+    .r-dose-toggle strong {
+      font-size: 14px;
+    }
+    .r-dose-toggle time {
+      font-size: 12.5px;
+    }
+    .r-paired-actions {
+      margin: 10px 0 6px;
+      gap: 8px;
+    }
+    /* The plan card already links to the schedule and the GP sheet. */
+    .r-personal-log > .r-quiet-note {
+      display: none;
+    }
+    .r-glance {
+      padding: 16px 18px;
+    }
+    .r-glance > div {
+      margin-top: 12px;
+      gap: 10px;
+    }
+    .r-glance > div:first-of-type {
+      margin-top: 8px;
+    }
+    .r-glance > div > .r-icon {
+      width: 32px;
+      height: 32px;
+    }
+    .r-glance strong {
+      font-size: 14.5px;
+      margin-top: 2px;
+    }
+    .r-glance p {
+      font-size: 13px;
+      margin: 3px 0 0;
+    }
+    .r-glance > .r-blue-note {
+      padding: 9px 11px;
+      margin-top: 12px;
+      font-size: 12px;
+    }
+
+    /* Schedule: four readable day parts side by side, a calmer side column. */
+    .r-day-group {
+      padding: 16px 18px;
+    }
+    .r-day-group h3 {
+      font-size: 15px;
+    }
+    .r-schedule-summary {
+      padding: 16px 18px;
+    }
+    .r-schedule-summary > header p {
+      font-size: 14px;
+      margin: 4px 0 2px;
+    }
+    .r-week {
+      margin-top: 10px;
+    }
+    .r-next-reminder {
+      padding: 16px 18px;
+    }
+    .r-next-reminder h2 {
+      font-size: 26px;
+      margin: 3px 0 2px;
+    }
+    .r-reminders {
+      padding: 16px 18px;
+    }
+    .r-reminders > p {
+      margin: 8px 0;
+    }
+    .r-reminder-time {
+      padding: 5px 0;
+      font-size: 13.5px;
+    }
+    .r-reminder-status {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      min-height: 0;
+    }
+
+    /* How it works: compact rows, the long evidence folded away. */
+    .r-how-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 0.72fr);
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .r-decision > .r-kicker {
+      margin-bottom: 8px;
+    }
+    .r-decision article {
+      padding: 9px 0;
+      gap: 10px;
+      border-bottom: 1px solid #eef2f8;
+    }
+    .r-decision article p {
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 2px 0 0;
+    }
+    .r-decision article h3 {
+      font-size: 14px;
+    }
+    .r-boundaries .r-checklist {
+      gap: 2px;
+    }
+    .r-boundaries .r-checklist > li {
+      font-size: 13px;
+      padding: 3px 0;
+    }
+    .r-more {
+      margin-bottom: 14px;
+    }
+    .r-more > summary {
+      font-size: 14.5px;
+    }
+
+    /* Documents drawer: short by design. */
+    .r-workflow-body {
+      padding: 16px 0 0;
+    }
+    .r-workflow-body .page-heading {
+      padding-bottom: 10px;
+    }
+    .r-workflow-body .page-heading h2 {
+      font-size: 22px;
+      margin: 2px 0 4px;
+    }
+    .r-workflow-body .page-heading p {
+      font-size: 13.5px;
+    }
+    .s-source-text {
+      font-size: 14.5px;
+      line-height: 1.6;
+      min-height: 150px;
+      max-height: 190px;
+    }
+    /* The privacy preview: a short, readable box instead of a 14-row wall of text. */
+    .privacy-panel {
+      padding: 16px 18px;
+    }
+    .privacy-panel .card-heading {
+      margin-bottom: 4px;
+    }
+    .privacy-panel .card-heading h2 {
+      font-size: 21px;
+    }
+    .privacy-panel p.supporting {
+      font-size: 13px;
+      margin: 4px 0 8px;
+    }
+    .scrub-summary {
+      padding: 10px 14px;
+      margin: 8px 0;
+    }
+    .scrub-count {
+      font-size: 26px;
+    }
+    .redacted-preview {
+      height: 120px;
+      min-height: 0;
+      font-size: 13.5px;
+    }
+    /* The drawer's summary already names the step; keep its heading to one line. */
+    .r-workflow-body .page-heading .eyebrow,
+    .r-workflow-body .page-heading p {
+      display: none;
+    }
+    .r-workflow-body .page-heading h2 {
+      font-size: 20px;
+      margin: 0;
+    }
+    .sample-review-action {
+      margin-top: 8px;
+      font-size: 12.5px;
+    }
+    .privacy-note {
+      font-size: 12px;
+      margin: 8px 0;
+    }
+    .consent {
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 12.5px;
+    }
+    .local-ai-check {
+      padding: 14px 16px;
+      margin-top: 12px;
+    }
+    .local-ai-check h2 {
+      font-size: 18px;
+      margin: 4px 0;
+    }
+    .local-ai-check p {
+      font-size: 12.5px;
+    }
+    .local-ai-check .check-eyebrow,
+    .local-ai-check h2 {
+      display: none;
+    }
+    .local-check-footnote {
+      display: none;
+    }
+    /* The sample shortcut is exploration, not part of the review itself. */
+    .r-workflow-drawer .sample-review-action {
+      display: none;
+    }
+    .processing-bar {
+      margin-top: 12px;
+      padding: 16px 18px;
+    }
+    .processing-heading h2 {
+      font-size: 19px;
+    }
+    .processing-heading p,
+    .mode-help {
+      font-size: 13px;
+    }
+    .mode-controls button {
+      min-height: 42px;
+      font-size: 13.5px;
+    }
+    .extract-button {
+      min-height: 46px;
+      font-size: 14px;
+    }
+
+    /* Legal: three compact columns */
+    .s-legal-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .s-legal-grid > .r-panel {
+      padding: 15px 17px;
+    }
+    .s-legal-grid p {
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 0 0 8px;
+    }
+    .s-legal-grid h2 {
+      font-size: 15.5px;
+      margin: 0 0 7px;
+    }
+    .s-legal-page > .r-intro {
+      padding-bottom: 10px;
+    }
+
+    /* GP sheet: a wide sheet, so the print preview needs no scroll */
+    .ws-gp-sheet {
+      padding: 26px 30px;
+    }
+    .ws-gp-sheet h1 {
+      font-size: 32px;
+      margin: 8px 0 6px;
+    }
+    .ws-gp-sheet h2 {
+      font-size: 16px;
+      margin: 14px 0 4px;
+    }
+    .ws-gp-sheet p,
+    .ws-gp-sheet li,
+    .ws-gp-sheet td {
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .ws-gp-stats {
+      margin: 12px 0;
+    }
+    .ws-ruled-paper {
+      height: 60px;
+    }
+  }
+
+  /* Short laptop and tablet landscapes: the two secondary Today cards step aside so the
+     plan keeps its full reading size. */
+  @media (max-height: 960px) {
+    .r-home-grid aside > .r-panel:not(.r-glance) {
+      display: none;
+    }
+    .page-overview .r-study {
+      display: none;
+    }
+    .r-study {
+      padding: 10px 16px;
+      text-align: left;
+    }
+    .r-study > p {
+      font-size: 14.5px;
+      line-height: 1.45;
+      margin: 0 0 2px;
+    }
+    .r-study > p br {
+      display: none;
+    }
+    .r-study > small {
+      display: none;
+    }
+    .r-study a {
+      font-size: 11.5px;
+      margin-bottom: 0;
+    }
+    /* The same two links sit in the side card and in Schedule. */
+    .page-overview .r-paired-actions {
+      display: none;
+    }
+    .r-small-day-group {
+      margin-top: 9px;
+    }
+    .prototype-callout {
+      margin-bottom: 6px;
+    }
+    .page-overview .r-day-hero {
+      padding-bottom: 10px;
+    }
+  }
+  /* The catch-up example is a demo extra; it steps aside on laptop heights. */
+  @media (max-height: 960px) {
+    .r-catchup {
+      display: none;
+    }
+    /* Documents: the preview keeps the original wording, not the repeated explanations. */
+    .r-file-preview .r-preview-box.blue,
+    /* "Replace this file" repeats the Add document button; the summary's own button stays. */
+    .r-file-preview > .button.secondary.r-full:not(.s-read-original),
+    .page-documents .r-intro > div > p,
+    /* "Add a new document" already sits in the page header. */
+    .page-documents .r-add-document-tile {
+      display: none;
+    }
+  }
+}
+
+/* iPad portrait and other tablets keep the bottom tab bar, and still keep two columns. */
+@media (min-width: 768px) and (max-width: 900px) and (min-height: 520px) {
+  .topbar {
+    height: 62px;
+    padding-inline: 18px;
+  }
+  .page-content {
+    padding: 12px 18px calc(86px + env(safe-area-inset-bottom));
+  }
+  .r-day-hero {
+    grid-template-columns: minmax(0, 1fr) 288px;
+    gap: 14px;
+  }
+  .r-day-copy h1,
+  .r-intro h1 {
+    font-size: 32px;
+    letter-spacing: -1.2px;
+  }
+  .r-home-grid,
+  .r-page-grid {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .r-how-grid {
+    grid-template-columns: 1fr;
+  }
+  .s-next-grid,
+  .s-legal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .r-day-groups {
+    grid-template-columns: 1fr;
+  }
+  /* The medicines list and the selected medicine share the page. */
+  .s-meds-page .r-page-grid.s-meds {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .s-meds.show-detail > .r-medicine-list,
+  .s-meds:not(.show-detail) > aside {
+    display: block;
+  }
+  .s-meds.show-detail .s-back {
+    display: none;
+  }
+  .s-meds .s-time-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Short screens (phone landscape, small laptop windows): scroll normally. */
+@media (max-height: 519px) {
+  .main-shell {
+    overflow: visible;
+  }
+}
+
+/* ---------- Language menu in the toolbar ---------- */
+.lang-switch > summary .lang-code {
+  margin-left: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #ffffff2e;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.lang-switch > div {
+  width: min(240px, 80vw);
+}
+.lang-switch .lang-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px 13px;
+  border: 1px solid #dbe5f2;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c3554;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.lang-switch .lang-option:hover {
+  background: #f3f7ff;
+}
+.lang-switch .lang-option[aria-pressed='true'] {
+  border-color: #2f5fd0;
+  background: #eaf1ff;
+  color: #173f9b;
+}
+
+/* ---------- Reading mode works on every tab, the medicine sheet included ---------- */
+html[data-reading-contrast='true'] .r-panel,
+html[data-reading-contrast='true'] .r-medicine-row,
+html[data-reading-contrast='true'] .r-file-row,
+html[data-reading-contrast='true'] .s-time-buttons button,
+html[data-reading-contrast='true'] .s-tabs {
+  border-color: #9db1cd;
+}
+html[data-reading-contrast='true'] .r-medicine-row small,
+html[data-reading-contrast='true'] .r-file-copy small,
+html[data-reading-contrast='true'] .s-safety-line,
+html[data-reading-contrast='true'] .r-demo-note,
+html[data-reading-contrast='true'] .r-panel p,
+html[data-reading-contrast='true'] .r-panel small {
+  color: #3a4b63;
+}
+html[data-reading-contrast='true'] .r-kicker,
+html[data-reading-contrast='true'] .r-two-boxes .r-kicker {
+  color: #40536e;
+}
+html[data-reading-contrast='true'] .button.secondary {
+  border-color: #9db1cd;
+  color: #16283f;
+}
+/* Larger text targets the small print first, so every block grows together. */
+html[data-reading-large='true'] .r-kicker,
+html[data-reading-large='true'] .r-chip,
+html[data-reading-large='true'] .r-glass-chip,
+html[data-reading-large='true'] .s-safety-line {
+  font-size: 13px;
+}
+
+/* ---------- How it works: the four figures stay on the page, above the disclosure ---------- */
+.r-impact-grid {
+  margin: 6px 0 14px;
+}
+.r-impact-grid > .r-panel {
+  padding: 18px 20px;
+}
+.r-impact-grid strong {
+  font-size: 30px;
+}
+.r-impact-grid p {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #4a5c76;
+}
+@media (max-width: 900px) {
+  .r-impact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Language picker: a compact EN/ES pill, in the toolbar and on a phone ---------- */
+.lang-switch > summary {
+  gap: 5px;
+  padding: 10px 11px;
+}
+.lang-switch > summary .lang-code {
+  margin: 0;
+  padding: 0;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+@media (max-width: 767px) {
+  .lang-switch > summary {
+    padding: 9px 10px;
+  }
+  .lang-switch > summary .lang-code {
+    font-size: 12px;
+  }
+}
+
+/* ---------- Documents: the on-device check sits apart, at its own narrower width ---------- */
+.doc-device-check {
+  width: min(560px, 100%);
+  margin: 10px 0 8px;
+}
+.doc-device-check .local-ai-check {
+  margin: 0;
+}
+
+/* The chosen file's original wording reads like a document, not a caption. */
+.r-file-preview .r-preview-box pre {
+  min-height: 140px;
+  max-height: 340px;
+  overflow: auto;
+  font-size: 14px;
+  line-height: 1.6;
+}
+@media (max-width: 1099px) {
+  .r-file-preview {
+    scroll-margin-top: 12px;
+  }
+}
+
+/* The on-device check keeps its own heading, since it is now a section of its own. */
+.doc-device-check .local-ai-check .check-eyebrow {
+  display: inline-flex;
+}
+.doc-device-check .local-ai-check h2 {
+  display: block;
+  font-size: 19px;
+  margin: 6px 0 4px;
+}
+/* File rows stay short: one status chip is enough, the second row repeated the same facts. */
+@media (max-height: 1100px) {
+  .r-file-row .r-chip-row {
+    display: none;
+  }
+}
+/* The language pill keeps its EN/ES code on a phone; only the Reading word is dropped. */
+@media (max-width: 650px) {
+  .topbar .lang-switch > summary span.lang-code {
+    display: inline;
+    padding-inline: 1px;
+  }
+}
+/* Phone toolbar: one row, no overflow, every control still reachable. */
+@media (max-width: 650px) {
+  .topbar {
+    padding-inline: 14px;
+    gap: 10px;
+  }
+  .topbar .header-actions {
+    gap: 6px;
+  }
+}
+
+/* ---------- Documents: a summary first, the original text on request ---------- */
+.r-file-preview .r-preview-box p {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #33465f;
+  margin: 0;
+}
+.r-file-preview .r-doc-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 8px;
+  font-size: 13.5px;
+}
+
+/* ---------- A document opens on its own page: the whole original, nothing beside it ---------- */
+.r-doc-view .r-doc-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.r-doc-head h1 {
+  margin: 6px 0 4px;
+  font-size: clamp(26px, 2.3vw, 36px);
+  letter-spacing: -0.8px;
+}
+.r-doc-head p {
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  color: #3c4f68;
+}
+.r-doc-full {
+  padding: 22px 26px;
+}
+.r-doc-full pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: #22334b;
+}
+.r-doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 8px;
+}
+@media (max-width: 650px) {
+  .r-doc-full {
+    padding: 16px 18px;
+  }
+  .r-doc-full pre {
+    font-size: 14.5px;
+  }
+}
+/* On a document's own page, the list-only device check steps out of the way. */
+.page-documents:has(.r-doc-view) .doc-device-check {
+  display: none;
+}
+.r-doc-view .r-doc-back {
+  color: #eaf2ff;
+  font-weight: 600;
+}
+.r-doc-view .r-doc-back:hover {
+  color: #ffffff;
+}
+
+/* ---------- The original document, printed like the page it came from ---------- */
+.r-doc-full {
+  padding: 30px 34px;
+  border: 1px solid #e2ecf7;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 18px 44px #12305a1a;
+}
+.r-doc-text p,
+.r-doc-text h3 {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.75;
+  color: #1e2f47;
+  margin: 0 0 14px;
+}
+.r-doc-text h3 {
+  font-size: 19px;
+  font-weight: 650;
+  color: #16243a;
+  margin: 2px 0 10px;
+}
+.r-doc-text > :last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 650px) {
+  .r-doc-full {
+    padding: 18px 18px;
+  }
+  .r-doc-text p,
+  .r-doc-text h3 {
+    font-size: 15px;
+  }
+}
+
+/* ---------- Pharmacy card on the medicines page ---------- */
+.r-pharmacy {
+  margin-top: 12px;
+}
+.r-pharmacy h3 {
+  font-size: 18px;
+  margin: 6px 0 2px;
+}
+.r-pharmacy-address {
+  margin: 0 0 2px;
+  font-size: 14.5px;
+  color: #3c4f68;
+}
+.r-pharmacy > small {
+  display: block;
+  font-size: 12.5px;
+  color: #52647c;
+}
+.r-pharmacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+.r-pharmacy-actions .button {
+  font-size: 14px;
+}
+.r-pharmacy .r-footnote {
+  display: block;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #52647c;
+}
+/* The document page sits on the blue canvas, so its header text stays light. */
+.r-doc-view .r-doc-head .r-kicker {
+  color: #d6e4ff;
+}
+.r-doc-view .r-doc-head h1 {
+  color: #ffffff;
+}
+.r-doc-view .r-doc-head p {
+  color: #e4eeff;
+}

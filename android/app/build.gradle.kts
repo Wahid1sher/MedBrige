@@ -20,8 +20,8 @@ android {
         applicationId = "app.medbrige"
         minSdk = 26 // firebase-ai-ondevice minimum
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         buildConfigField("String", "FIREBASE_API_KEY", "\"${secret("FIREBASE_API_KEY")}\"")
         buildConfigField("String", "APPCHECK_DEBUG_TOKEN", "\"${secret("APPCHECK_DEBUG_TOKEN")}\"")
     }

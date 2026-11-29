@@ -2,16 +2,19 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { WorkspaceProvider } from './state/Workspace';
+import { LanguageProvider } from './i18n/Language';
 import { CarePlanProvider } from './state/CarePlan';
 import './modern.css';
 import './responsive.css';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <CarePlanProvider>
-      <WorkspaceProvider>
-        <App />
-      </WorkspaceProvider>
-    </CarePlanProvider>
+    <LanguageProvider>
+      <CarePlanProvider>
+        <WorkspaceProvider>
+          <App />
+        </WorkspaceProvider>
+      </CarePlanProvider>
+    </LanguageProvider>
   </StrictMode>,
 );
 // Only app-shell assets are precached. Never cache patient files or AI responses.
@@ -33,3 +36,4 @@ import './workspace.css';
 import './reference-colors.css';
 import './replica.css';
 import './simple.css';
+import './fit.css';

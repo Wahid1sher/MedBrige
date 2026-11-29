@@ -362,8 +362,8 @@ export function Overview({
               <Users size={23} aria-hidden="true" />
             </span>
             <div>
-              <h3>Your care circle</h3>
-              <p>Encrypted handoff. Your people, your choice.</p>
+              <h3>Your next steps</h3>
+              <p>Warning signs, follow-ups and questions.</p>
             </div>
             <ArrowUpRight size={19} />
           </a>

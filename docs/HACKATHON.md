@@ -33,9 +33,13 @@ No prize, medical benefit, hospital-readmission reduction, anonymity guarantee o
 
 ## Actual test record
 
-- 81 automated tests passed (77 earlier + 4 new real-upload tolerance tests); web/PWA and MV3 extension builds passed.
+- 95 web unit tests passed; web/PWA and MV3 extension builds passed, and the Android 1.2 APK built from the same web bundle.
 - Real local OCR in Node and browser passed at 95% reported confidence on the synthetic fixture; the scanned-PDF browser path also passed.
 - Browser: source preview, local redaction, consent, reviewed times, taken logging, encrypted saving, failed password, successful restore, mandatory re-review and manual source validation passed.
 - A real Firebase cloud result was accepted with SDK-reported cloud provenance; no original photo was supplied to the model.
 - The in-app browser rejected on-device initialization. Connected desktop Chrome subsequently completed actual Firebase AI Logic local extraction, including on the public hosted build. Generic on-device execution is verified; the exact Nano 4 revision still requires the current Chrome model report.
 - Original photos and raw source text were not saved in the encrypted care snapshot.
+- Layout: the workspace shell measures one viewport tall on web and iPad; Today, Documents,
+  Medicines, Schedule and Next steps fit without scrolling at 1440×900, 1280×930, 1024×930 and
+  768×930 in the browser while the pages were checked page by page. Long-form reference pages
+  (How it works, Legal) keep their reading size and scroll inside the shell.

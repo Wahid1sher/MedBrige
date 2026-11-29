@@ -2,7 +2,7 @@
 
 **A clearer way home.** MedBrige turns a photo, PDF or Word copy of hospital discharge papers into a checked medicine list. It uses **Firebase AI Logic hybrid inference**: Gemini Nano reads the papers **on the device** when it can, and Gemini in the cloud steps in only when it can't, and only if the person allows it.
 
-**Web app:** [medbrige-portal.web.app](https://medbrige-portal.web.app/) · **Android app:** [`android/`](android/) (APK in [Releases](https://github.com/Wahid1sher/MedBrige/releases)) · **License:** MIT
+**Web app:** [medbrige-portal.web.app](https://medbrige-portal.web.app/) · **Android app:** [`android/`](android/) (APK: [`MedBrige-android.apk`](MedBrige-android.apk) v1.2, also in [Releases](https://github.com/Wahid1sher/MedBrige/releases)) · **License:** MIT · **Submission:** [`docs/SUBMISSION.md`](docs/SUBMISSION.md)
 
 ![Find the medicines: choose how Firebase AI reads the masked text](docs/flow-extract.jpg)
 
@@ -26,6 +26,8 @@ Leaving hospital, people get a stack of instructions at the moment they are leas
    Cloud modes need a one-tap approval for that document. The result shows **which engine actually answered**, from the SDK's `inferenceSource`.
 
 3. **Review.** Every value must appear in the original as **whole words** (`5 mg` can't come from `0.5 mg`, `med` can't come from `Examplemed`). Anything that doesn't match is left blank and flagged, never guessed. The person compares each medicine with the original line, ticks **Checked**, and only then picks the times their care team gave them. **AI never sets clock times.**
+
+4. **Live with it.** Checked medicines become today's check-ins, a four-part schedule, a **Next steps** page (warning signs, follow-ups, pick-up, self-care and care-team questions in the papers' own words) and a printable GP summary. On web and iPad the whole workspace fits **one screen without scrolling**; phones keep their natural scrolling layout.
 
 ![Medicines: compare, pick times, tick Checked](docs/flow-medicines.jpg)
 
@@ -59,7 +61,7 @@ Node 22.12+.
 npm ci
 cp .env.example .env.local   # Firebase web config + reCAPTCHA Enterprise site key
 npm run dev                  # http://127.0.0.1:5190/
-npm test                     # 83 unit tests
+npm test                     # 95 unit tests
 npm run build                # dist/ (PWA) and dist-extension/ (Chrome extension)
 ```
 
@@ -88,7 +90,8 @@ MedBrige is a **research prototype, not a medical device**. It does not diagnose
 ## Project layout
 
 - `src/services/`: hybrid inference, App Check, Remote Config, local OCR/PDF/Word reading, PII masking, evidence checks, encrypted care files.
-- `src/components/`: document dialog, medicines, schedule, care circle, guided tour.
+- `src/components/`: document dialog, medicines, schedule, next steps, care circle, guided tour.
+- `src/fit.css`: the one-screen workspace shell used on web and iPad, at one reading size for every tab.
 - `android/`: Android app: the web UI in a native shell, with native Firebase AI Logic hybrid inference.
 - `extension/`: local-only Chrome extension for selected text.
 - `tests/`, `android/app/src/test/`: unit tests and an OCR integration test.

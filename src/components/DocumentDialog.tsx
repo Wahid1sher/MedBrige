@@ -101,6 +101,8 @@ export function DocumentDialog({
   const [consent, setConsent] = useState(false);
   const scrubbed = scrubPii(raw);
   const previousRaw = useRef(raw);
+  /** What the current document looked like when the dialog opened. */
+  const openedWith = useRef('');
   const needsConsent = mode !== 'local-only';
   const words = raw.trim() ? raw.trim().split(/\s+/).length : 0;
 
@@ -114,14 +116,17 @@ export function DocumentDialog({
     const node = dialog.current;
     if (!node) return;
     if (open && !node.open) {
-      setStage(showResult && analysis ? 'result' : raw.trim() ? 'ready' : 'choose');
+      /* "Add document" always lands on the add step, never on the medicines step. */
+      setStage(showResult && analysis ? 'result' : 'choose');
       setConsent(false);
+      openedWith.current = raw;
       node.showModal();
     } else if (!open && node.open) node.close();
   }, [open]);
-  // A file that was just read moves straight to the next step.
+  /* A document chosen in the add step moves straight on to extract; the add step stays
+     put when nothing has been picked, so another document can be added at any time. */
   useEffect(() => {
-    if (open && stage === 'choose' && raw.trim() && !previousRaw.current.trim()) setStage('ready');
+    if (open && stage === 'choose' && raw.trim() && raw !== openedWith.current) setStage('ready');
     if (raw !== previousRaw.current) setConsent(false);
     previousRaw.current = raw;
   }, [raw, open, stage]);

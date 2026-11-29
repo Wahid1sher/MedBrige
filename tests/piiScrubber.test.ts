@@ -134,3 +134,18 @@ describe('unlabeled header names', () => {
     );
   });
 });
+
+describe('phone-photo text', () => {
+  const med = 'You can take tylenol 500mg every 6-8 hours for pain';
+  it.each([
+    ['no colons', 'Alex Example MRN 3086577 DoB 04/09/2003'],
+    ['stray bar', '| Alex Example | MRN: 3086577 DoB. 04/09/2003'],
+    ['heading on same line', 'AFTER VISIT SUMMARY Alex Example MRN:3086577 DoB:04/09/2003'],
+    ['name on its own line', 'Alex Example\nMRN 3086577  DoB 04/09/2003'],
+    ['spaced label', 'Alex Example  MRN  #  3086577   D.O.B. 04/09/2003'],
+  ])('masks name, MRN and date of birth: %s', (_, header) => {
+    const doc = scrubPii(`${header}\n${med}\nThanks, Alex Example.`);
+    expect(doc.text).not.toMatch(/Alex|3086577|04\/09\/2003/);
+    expect(doc.text).toContain(med);
+  });
+});

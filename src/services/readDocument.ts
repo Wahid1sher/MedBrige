@@ -1,4 +1,4 @@
-import { createWorker, type Worker } from 'tesseract.js';
+import { createWorker, PSM, type Worker } from 'tesseract.js';
 export interface ReadDocumentResult {
   readonly text: string;
   readonly pages: number;
@@ -11,6 +11,95 @@ export interface ReadOptions {
   readonly rotation?: number;
   readonly onProgress?: (message: string) => void;
 }
+/**
+ * Tidy text that came from a scan or a PDF, without changing its meaning:
+ * re-join words a line break split, drop trailing spaces, keep paragraph breaks.
+ */
+export function cleanDocumentText(text: string): string {
+  return text
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/(\p{Ll})-[\n](?=\p{Ll})/gu, '$1')
+    .replace(/([^\n])\n(?=[a-z(\[{])/g, '$1 ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/**
+ * Turn a photo into the page a scanner would hand the recogniser: enlarged until the print is
+ * about 30 px tall, grey, then split into ink and paper with a local (per-window) threshold, so
+ * shadows, uneven light and a grey background do not swallow the small letters.
+ */
+function prepareForOcr(source: HTMLCanvasElement): HTMLCanvasElement {
+  const longest = Math.max(source.width, source.height);
+  const maxPixels = 2_200_000;
+  let scale = Math.min(3, Math.max(1, 1800 / Math.max(1, longest)));
+  if (source.width * source.height * scale * scale > maxPixels)
+    scale = Math.sqrt(maxPixels / Math.max(1, source.width * source.height));
+  const width = Math.max(1, Math.round(source.width * scale));
+  const height = Math.max(1, Math.round(source.height * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return source;
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, width, height);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(source, 0, 0, width, height);
+  const image = context.getImageData(0, 0, width, height);
+  const pixels = image.data;
+  const grey = new Float32Array(width * height);
+  let average = 0;
+  for (let i = 0, g = 0; i < pixels.length; i += 4, g++) {
+    const value = pixels[i]! * 0.299 + pixels[i + 1]! * 0.587 + pixels[i + 2]! * 0.114;
+    grey[g] = value;
+    average += value;
+  }
+  average /= grey.length;
+  // Print is dark on light; a dark photo is read inverted rather than as noise.
+  const invert = average < 110;
+  const radius = Math.max(12, Math.round(Math.min(width, height) * 0.03));
+  // Horizontal window sums, then vertical sums over those, give the local mean without
+  // slicing the page into tiles that could cut a line of print in half.
+  const rowSums = new Float32Array(width * height);
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    let sum = 0;
+    for (let x = 0; x <= Math.min(radius, width - 1); x++) sum += grey[row + x]!;
+    for (let x = 0; x < width; x++) {
+      rowSums[row + x] = sum;
+      if (x - radius >= 0) sum -= grey[row + x - radius]!;
+      if (x + radius + 1 < width) sum += grey[row + x + radius + 1]!;
+    }
+  }
+  const local = new Float32Array(width * height);
+  for (let x = 0; x < width; x++) {
+    let sum = 0;
+    for (let y = 0; y <= Math.min(radius, height - 1); y++) sum += rowSums[y * width + x]!;
+    for (let y = 0; y < height; y++) {
+      const top = Math.max(0, y - radius);
+      const bottom = Math.min(height - 1, y + radius);
+      const left = Math.max(0, x - radius);
+      const right = Math.min(width - 1, x + radius);
+      local[y * width + x] = sum / ((bottom - top + 1) * (right - left + 1));
+      if (y - radius >= 0) sum -= rowSums[(y - radius) * width + x]!;
+      if (y + radius + 1 < height) sum += rowSums[(y + radius + 1) * width + x]!;
+    }
+  }
+  for (let i = 0, g = 0; i < pixels.length; i += 4, g++) {
+    const value = invert ? 255 - grey[g]! : grey[g]!;
+    const paper = invert ? 255 - local[g]! : local[g]!;
+    const shade = value < paper * 0.85 ? 0 : 255;
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = shade;
+    pixels[i + 3] = 255;
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 export function validateDocumentFile(
   file: Pick<File, 'size' | 'name' | 'type'>,
@@ -70,16 +159,40 @@ export async function readDocxText(buffer: ArrayBuffer): Promise<string> {
     } else throw new Error('This Word file uses an unsupported format. Save it as PDF and retry.');
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
     const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-    const paragraphs: string[] = [];
-    for (const p of Array.from(doc.getElementsByTagNameNS(W, 'p'))) {
+    /** The text of one paragraph or cell, with its own tabs and line breaks. */
+    const textOf = (element: Element) => {
       let line = '';
-      for (const node of Array.from(p.getElementsByTagNameNS(W, '*'))) {
+      for (const node of Array.from(element.getElementsByTagNameNS(W, '*'))) {
         if (node.localName === 't') line += node.textContent ?? '';
         else if (node.localName === 'tab') line += '\t';
         else if (node.localName === 'br') line += '\n';
       }
-      paragraphs.push(line);
-    }
+      return line;
+    };
+    const paragraphs: string[] = [];
+    // Walk the body in order: a table stays a table, one line per row with its cells kept
+    // apart, so a medication table does not turn into a pile of loose words.
+    const walk = (element: Element) => {
+      for (const child of Array.from(element.children)) {
+        const name = child.localName;
+        if (name === 'p') paragraphs.push(textOf(child));
+        else if (name === 'tbl') {
+          for (const row of Array.from(child.children)) {
+            if (row.localName !== 'tr') continue;
+            const cells = Array.from(row.children)
+              .filter((cell) => cell.localName === 'tc')
+              .map((cell) =>
+                textOf(cell)
+                  .replace(/\s*\n\s*/gu, ' ')
+                  .trim(),
+              );
+            if (cells.some(Boolean)) paragraphs.push(cells.join(' | '));
+          }
+        } else if (name !== 'tblPr' && name !== 'tblGrid') walk(child);
+      }
+    };
+    const body = doc.getElementsByTagNameNS(W, 'body')[0];
+    walk(body ?? doc.documentElement);
     return paragraphs
       .join('\n')
       .replace(/\n{3,}/gu, '\n\n')
@@ -164,11 +277,24 @@ export async function readDocument(
     }
     worker = await initializing;
     aborted(options.signal);
-    const { data } = await worker.recognize(canvas);
+    // Print reads best as one block of text; keep spacing so columns do not merge words.
+    await worker
+      .setParameters({
+        tessedit_pageseg_mode: PSM.AUTO,
+        preserve_interword_spaces: '1',
+        user_defined_dpi: '300',
+      })
+      .catch(() => {});
+    const prepared = prepareForOcr(canvas);
+    const { data } = await worker.recognize(prepared);
+    if (prepared !== canvas) {
+      prepared.width = 0;
+      prepared.height = 0;
+    }
     aborted(options.signal);
     ocrPages++;
     confidences.push(data.confidence);
-    return data.text.trim();
+    return cleanDocumentText(data.text);
   }
   try {
     if (kind === 'text') {
@@ -176,14 +302,14 @@ export async function readDocument(
       aborted(options.signal);
       if (text.length > 200000) throw new Error('Use up to 200,000 characters per review.');
       if (!text.trim()) throw new Error('This file has no text.');
-      return { text, pages: 1, ocrPages: 0, confidence: null };
+      return { text: cleanDocumentText(text), pages: 1, ocrPages: 0, confidence: null };
     }
     if (kind === 'docx') {
       const text = await readDocxText(await file.arrayBuffer());
       aborted(options.signal);
       if (text.length > 200000) throw new Error('Use up to 200,000 characters per review.');
       if (text.length < 5) throw new Error('This Word file has no readable text.');
-      return { text, pages: 1, ocrPages: 0, confidence: null };
+      return { text: cleanDocumentText(text), pages: 1, ocrPages: 0, confidence: null };
     }
     if (kind === 'image') {
       let bitmap: ImageBitmap;
@@ -270,7 +396,7 @@ export async function readDocument(
         }
         if (text.length < 5)
           throw new Error(`Page ${number} has no readable text. No partial document was imported.`);
-        pages.push(`--- Source page ${number} ---\n${text}`);
+        pages.push(`--- Source page ${number} ---\n${cleanDocumentText(text)}`);
         page.cleanup();
         if (pages.join('\n\n').length > 200000)
           throw new Error('This document exceeds 200,000 characters. Choose a smaller section.');

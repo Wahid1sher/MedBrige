@@ -10,6 +10,7 @@ import {
   handoffText,
   localDay,
   type CareSnapshot,
+  type PlanMedicine,
 } from '../src/services/carePlan';
 const snapshot = (): CareSnapshot => ({
   ...emptySnapshot(),
@@ -153,5 +154,71 @@ describe('suggested times', () => {
     expect(suggestTimes('every 6 hours as needed for pain')).toEqual([]);
     expect(suggestTimes('once daily', '', 'Stop')).toEqual([]);
     expect(suggestTimes('')).toEqual([]);
+  });
+});
+
+describe('merging a new document into the plan', () => {
+  const medicine = (over: Partial<PlanMedicine> = {}): PlanMedicine => ({
+    id: 'm-1',
+    name: 'Metformin',
+    strength: '500 mg',
+    dose: '1 tablet',
+    frequency: 'twice daily',
+    timing: 'with meals',
+    quote: 'Metformin 500 mg twice daily.',
+    times: ['08:00', '20:00'],
+    confirmed: true,
+    ...over,
+  });
+
+  it('updates the same medicine instead of listing it twice', async () => {
+    const { mergePlanMedicines } = await import('../src/services/carePlan');
+    const merged = mergePlanMedicines(
+      [medicine()],
+      [medicine({ id: 'm-2', strength: '850 mg', quote: 'Metformin 850 mg twice daily.' })],
+    );
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ id: 'm-1', strength: '850 mg', times: ['08:00', '20:00'] });
+    // The instruction changed, so it needs checking again.
+    expect(merged[0]!.confirmed).toBe(false);
+  });
+
+  it('keeps a checked medicine checked when the same papers are read again', async () => {
+    const { mergePlanMedicines } = await import('../src/services/carePlan');
+    // Same instruction, worded or spelled a little differently by a second read.
+    const merged = mergePlanMedicines(
+      [medicine()],
+      [medicine({ id: 'm-2', frequency: 'Twice daily.', dose: '', strength: '500 mg' })],
+    );
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({
+      confirmed: true,
+      frequency: 'twice daily',
+      dose: '1 tablet',
+    });
+  });
+
+  it('asks for a new check when the papers really changed the medicine', async () => {
+    const { mergePlanMedicines } = await import('../src/services/carePlan');
+    const merged = mergePlanMedicines(
+      [medicine()],
+      [medicine({ id: 'm-2', frequency: 'once daily' })],
+    );
+    expect(merged[0]).toMatchObject({ confirmed: false, frequency: 'once daily' });
+  });
+
+  it('keeps medicines from an earlier letter and adds the new one', async () => {
+    const { mergePlanMedicines } = await import('../src/services/carePlan');
+    const merged = mergePlanMedicines(
+      [medicine()],
+      [medicine({ id: 'm-3', name: 'Lisinopril', strength: '10 mg' })],
+    );
+    expect(merged.map((m) => m.name)).toEqual(['Metformin', 'Lisinopril']);
+  });
+
+  it('ignores the same medicine repeated inside one document', async () => {
+    const { mergePlanMedicines } = await import('../src/services/carePlan');
+    const merged = mergePlanMedicines([], [medicine(), medicine({ id: 'm-9' })]);
+    expect(merged).toHaveLength(1);
   });
 });

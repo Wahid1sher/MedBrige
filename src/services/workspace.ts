@@ -77,6 +77,56 @@ export function exampleSnapshot(): CareSnapshot {
     },
   };
 }
+/** What a document calls itself, guessed from its own words instead of "Current document". */
+const documentKinds: [RegExp, string][] = [
+  [/discharge|alta hospitalaria|hospital letter/i, 'Discharge summary'],
+  [/laborator|\blabs?\b|blood work|urine|an[aá]lisis/i, 'Lab results'],
+  [/prescription|pharmacy|receta|farmacia/i, 'Pharmacy printout'],
+  [/radiology|imaging|\bx-ray\b|\bct\b|\bmri\b|ecograf/i, 'Imaging report'],
+  [/referral|derivaci[oó]n/i, 'Referral letter'],
+  [/clinic|consultation|visit note|consulta/i, 'Clinic visit note'],
+];
+/** Sentence case, so an ALL-CAPS heading reads like a name rather than a shout. */
+function tidyTitle(heading: string): string {
+  const cleaned = heading
+    .replace(/[:.;]+$/, '')
+    .trim()
+    .slice(0, 60);
+  return cleaned === cleaned.toUpperCase() && cleaned.length > 3
+    ? cleaned.toLowerCase().replace(/^\p{L}/u, (c) => c.toUpperCase())
+    : cleaned;
+}
+/** A short, plain name for an uploaded document: its own heading, or the kind we recognise. */
+export function documentTitle(text: string): string {
+  const first = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean);
+  const isHeading =
+    !!first &&
+    first.length >= 4 &&
+    first.length <= 60 &&
+    first.split(/\s+/).length <= 8 &&
+    !/\d{3,}/.test(first) &&
+    !first.includes(':');
+  if (isHeading) return tidyTitle(first);
+  const kind = documentKinds.find(([pattern]) => pattern.test(text.slice(0, 600)))?.[1];
+  return kind ? tidyTitle(kind) : 'Uploaded document';
+}
+/** The first sentences of a document, for the panel beside the list. */
+export function documentExcerpt(text: string, limit = 260): string {
+  /* The heading already titles the panel; the excerpt starts with the first real line. */
+  const body = text
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .slice(1)
+    .join(' ');
+  const clean = (body || text).replace(/\s+/g, ' ').trim();
+  if (clean.length <= limit) return clean;
+  const cut = clean.slice(0, limit);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '));
+  return end > 120 ? cut.slice(0, end + 1) : `${cut.trimEnd()}…`;
+}
 export interface SessionDocument {
   id: string;
   title: string;
@@ -97,14 +147,6 @@ export const exampleDocuments: SessionDocument[] = [
   [
     'Cardiology visit note',
     'Fictional clinic note. Keep the original instructions available for your next appointment.',
-  ],
-  [
-    'Pharmacy printout',
-    'Fictional pharmacy handout. Ask your pharmacist about unclear medicine instructions.',
-  ],
-  [
-    'Rehab exercise sheet',
-    'Fictional rehabilitation handout. Follow the instructions your care team actually supplied.',
   ],
 ].map(([title, text], i) => ({
   id: `example-${i}`,

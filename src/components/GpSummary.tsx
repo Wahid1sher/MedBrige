@@ -97,14 +97,14 @@ export function GpSummary() {
         <p className="ws-gp-observation">
           {example
             ? 'Fictional example: I would like help understanding the written instructions.'
-            : observations || 'No observations entered. Add your own notes in Care circle.'}
+            : observations || 'No observations entered. Add your own notes in Next steps.'}
         </p>
         <h2>Questions I want to ask</h2>
         <ol>
           {printable.questions.length ? (
             printable.questions.map((q, i) => <li key={`${i}-${q}`}>{q}</li>)
           ) : (
-            <li>Write your questions in Care circle before printing.</li>
+            <li>Write your questions in Next steps before printing.</li>
           )}
         </ol>
         <h2>Notes from the appointment</h2>

@@ -250,6 +250,88 @@ export function suggestTimes(frequency: string, timing = '', status = ''): strin
   return plans[perDay] ?? [];
 }
 
+/** The same medicine, however a document spelled it. */
+function medicineKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\b\d+\s*(mg|mcg|g|ml|iu|%)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+/**
+ * Fold a newly read document into the plan already on screen.
+ *
+ * A medicine never appears twice: a match keeps the id, takes the facts the new document
+ * states (strength, dose, how often, timing, status, source wording) and keeps the times the
+ * person chose. When an instruction actually changed it is marked unconfirmed again. Medicines
+ * from an earlier document stay where they are, so a second letter never wipes the first.
+ */
+export function mergePlanMedicines(
+  current: PlanMedicine[],
+  incoming: PlanMedicine[],
+): PlanMedicine[] {
+  const merged = [...current];
+  const index = new Map<string, number>();
+  merged.forEach((medicine, position) => {
+    const key = medicineKey(medicine.name);
+    if (key) index.set(key, position);
+  });
+  for (const next of incoming) {
+    const key = medicineKey(next.name);
+    if (!key) continue;
+    const position = index.get(key);
+    if (position === undefined) {
+      index.set(key, merged.length);
+      merged.push(next);
+      continue;
+    }
+    const previous = merged[position]!;
+    /*
+     * Only a real change to the papers puts a medicine back in "To check". Wording that the
+     * reader renders differently ("Twice daily" / "twice a day", a missing field, punctuation)
+     * is the same instruction, so a medicine already checked stays checked.
+     */
+    const says = (value?: string) =>
+      (value ?? '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    const differs = (before?: string, after?: string) =>
+      !!says(after) && says(before) !== says(after);
+    const changed =
+      differs(previous.strength, next.strength) ||
+      differs(previous.dose, next.dose) ||
+      differs(previous.frequency, next.frequency) ||
+      differs(previous.timing, next.timing) ||
+      differs(previous.status, next.status);
+    const route = next.route || previous.route;
+    const duration = next.duration || previous.duration;
+    const status = differs(previous.status, next.status) ? next.status : previous.status;
+    merged[position] = {
+      ...previous,
+      name: next.name || previous.name,
+      /* The wording on screen only moves when the meaning moved. */
+      strength: differs(previous.strength, next.strength) ? next.strength : previous.strength,
+      dose: differs(previous.dose, next.dose) ? next.dose : previous.dose,
+      frequency: differs(previous.frequency, next.frequency) ? next.frequency : previous.frequency,
+      timing: differs(previous.timing, next.timing) ? next.timing : previous.timing,
+      quote: changed ? next.quote || previous.quote : previous.quote,
+      times: previous.times.length ? previous.times : next.times,
+      ...(route ? { route } : {}),
+      ...(duration ? { duration } : {}),
+      ...(status ? { status } : {}),
+      ...(previous.suggested === undefined && next.suggested !== undefined
+        ? { suggested: next.suggested }
+        : previous.suggested === undefined
+          ? {}
+          : { suggested: previous.suggested }),
+      confirmed: changed ? false : previous.confirmed,
+    };
+  }
+  return merged;
+}
+
 export function draftToPlan(m: MedicationDraft): PlanMedicine {
   const times = suggestTimes(
     m.frequency?.value ?? '',

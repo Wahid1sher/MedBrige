@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react';
 import { ReadingOptions } from './ReadingOptions';
+import { LanguageSwitch } from './LanguageSwitch';
+import { useLanguage } from '../i18n/Language';
+import type { MessageKey } from '../i18n/messages';
 import {
   Sun,
   FileText,
   Pill,
-  Users,
+  ListChecks,
   Plus,
   LockKeyhole,
   ArrowUpRight,
   CircleHelp,
-  ChevronDown,
   CalendarDays,
   Layers,
   MoreHorizontal,
@@ -21,15 +23,16 @@ export type Page =
   | 'schedule'
   | 'caregivers'
   | 'how-it-works'
-  | 'gp-summary';
-const navigation = [
-  { id: 'overview', label: 'Today', icon: Sun },
-  { id: 'documents', label: 'Documents', icon: FileText },
-  { id: 'medicines', label: 'Medicines', icon: Pill },
-  { id: 'schedule', label: 'Schedule', icon: CalendarDays },
-  { id: 'caregivers', label: 'Care circle', icon: Users },
-  { id: 'how-it-works', label: 'How it works', icon: Layers },
-] as const;
+  | 'gp-summary'
+  | 'legal';
+const navigation: { id: Page; label: MessageKey; icon: typeof Sun }[] = [
+  { id: 'overview', label: 'nav.today', icon: Sun },
+  { id: 'documents', label: 'nav.documents', icon: FileText },
+  { id: 'medicines', label: 'nav.medicines', icon: Pill },
+  { id: 'schedule', label: 'nav.schedule', icon: CalendarDays },
+  { id: 'caregivers', label: 'nav.next', icon: ListChecks },
+  { id: 'how-it-works', label: 'nav.how', icon: Layers },
+];
 export function BrandMark() {
   return (
     <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -54,8 +57,6 @@ interface Props {
   readonly medicineCount: number;
   readonly onNew: () => void;
   readonly onAdd: () => void;
-  readonly privacyControls: ReactNode;
-  readonly privacyLabel: string;
   readonly onTour: () => void;
   readonly tourDisabled: boolean;
 }
@@ -66,11 +67,10 @@ export function WorkspaceLayout({
   medicineCount,
   onNew,
   onAdd,
-  privacyControls,
-  privacyLabel,
   onTour,
   tourDisabled,
 }: Props) {
+  const { t } = useLanguage();
   const links = (mobile = false) =>
     navigation
       .filter(
@@ -82,7 +82,7 @@ export function WorkspaceLayout({
           <a
             href={`#${id}`}
             key={id}
-            aria-label={label}
+            aria-label={t(label)}
             aria-current={page === id ? 'page' : undefined}
             className={page === id ? 'active' : ''}
           >
@@ -90,7 +90,7 @@ export function WorkspaceLayout({
               <Icon size={mobile ? 22 : 20} aria-hidden="true" />
             </span>
             <span className="nav-copy">
-              <strong>{label}</strong>
+              <strong>{t(label)}</strong>
             </span>
             {!mobile &&
               (count > 0 ? (
@@ -104,7 +104,7 @@ export function WorkspaceLayout({
   return (
     <div className="app-shell">
       <a href="#main" className="skip-link">
-        Skip to content
+        {t('chrome.skip')}
       </a>
       <aside className="sidebar">
         <div className="sidebar-brand">
@@ -116,31 +116,22 @@ export function WorkspaceLayout({
               MedBrige<span className="brand-period">.</span>
             </span>
           </a>
-          <span className="brand-tagline">A little clearer, together.</span>
+          <span className="brand-tagline">{t('chrome.tagline')}</span>
         </div>
         <div className="sidebar-section-heading">
-          <p className="nav-label">YOUR SPACE</p>
+          <p className="nav-label">{t('chrome.yourSpace')}</p>
         </div>
-        <nav aria-label="Workspace" data-tour="workspace-nav">
+        <nav aria-label={t('nav.workspace')} data-tour="workspace-nav">
           {links()}
         </nav>
         <button className="sidebar-add" onClick={onAdd}>
           <span>
             <Plus size={18} aria-hidden="true" />
           </span>
-          <div>Add document</div>
+          <div>{t('chrome.addDocument')}</div>
           <ArrowUpRight size={17} aria-hidden="true" />
         </button>
         <div className="sidebar-bottom">
-          <details className="sidebar-settings">
-            <summary>
-              <LockKeyhole size={17} aria-hidden="true" />
-              <span>Privacy</span>
-              <small>{privacyLabel}</small>
-              <ChevronDown size={14} aria-hidden="true" />
-            </summary>
-            <div className="sidebar-settings-body">{privacyControls}</div>
-          </details>
           <button
             className="sidebar-tour"
             data-tour="tour-launcher"
@@ -148,15 +139,15 @@ export function WorkspaceLayout({
             disabled={tourDisabled}
           >
             <CircleHelp size={18} aria-hidden="true" />
-            <span>Take a tour</span>
+            <span>{t('chrome.takeTour')}</span>
             <ArrowUpRight size={15} aria-hidden="true" />
           </button>
           <div className="sidebar-foot">
             <span>
               <i />
-              Research preview
+              {t('chrome.research')}
             </span>
-            <LockKeyhole size={13} aria-label="Session only" />
+            <LockKeyhole size={13} aria-label={t('chrome.session')} />
           </div>
         </div>
       </aside>
@@ -169,67 +160,70 @@ export function WorkspaceLayout({
             MedBrige<span className="mobile-brand-period">.</span>
           </a>
           <div className="breadcrumb">
-            <span>Your space</span>
+            <span>{t('chrome.breadcrumb')}</span>
             <span>/</span>
             <strong>
-              {page === 'gp-summary'
-                ? 'GP summary'
-                : navigation.find((item) => item.id === page)?.label}
+              {page === 'legal'
+                ? t('chrome.legal')
+                : page === 'gp-summary'
+                  ? t('chrome.gp')
+                  : t(navigation.find((item) => item.id === page)?.label ?? 'nav.today')}
             </strong>
           </div>
           <div className="header-actions">
+            <LanguageSwitch />
             <ReadingOptions />
             <button
               className="header-tour"
               data-tour="tour-launcher"
               onClick={onTour}
               disabled={tourDisabled}
-              aria-label="Take a tour"
+              aria-label={t('chrome.takeTour')}
             >
               <CircleHelp size={18} aria-hidden="true" />
-              <span>Take a tour</span>
+              <span>{t('chrome.takeTour')}</span>
             </button>
             <span className="session-badge">
               <LockKeyhole size={13} aria-hidden="true" />
-              Session only
+              {t('chrome.session')}
             </span>
             <button
               className="button dark new-review"
               onClick={onNew}
-              aria-label="Start a new review"
+              aria-label={t('chrome.newReview')}
             >
               <Plus size={17} aria-hidden="true" />
-              <span>New review</span>
+              <span>{t('chrome.newReview')}</span>
             </button>
           </div>
         </header>
         {children}
       </div>
-      <nav className="mobile-nav" aria-label="Mobile workspace" data-tour="workspace-nav">
+      <nav className="mobile-nav" aria-label={t('nav.mobile')} data-tour="workspace-nav">
         {links(true)}
         <details className="mobile-more">
-          <summary aria-label="More pages">
+          <summary aria-label={t('nav.more')}>
             <MoreHorizontal size={22} />
-            <strong>More</strong>
+            <strong>{t('nav.more')}</strong>
           </summary>
           <div>
             <a
               href="#schedule"
-              aria-label="Schedule"
+              aria-label={t('nav.schedule')}
               onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
               aria-current={page === 'schedule' ? 'page' : undefined}
             >
               <CalendarDays size={18} />
-              Schedule
+              {t('nav.schedule')}
             </a>
             <a
               href="#how-it-works"
-              aria-label="How it works"
+              aria-label={t('nav.how')}
               onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
               aria-current={page === 'how-it-works' ? 'page' : undefined}
             >
               <Layers size={18} />
-              How it works
+              {t('nav.how')}
             </a>
           </div>
         </details>
