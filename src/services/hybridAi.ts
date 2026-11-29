@@ -7,7 +7,7 @@ import {
   Schema,
   type GenerativeModel,
 } from 'firebase/ai';
-import { getFirebaseServices } from './firebase';
+import { AppCheckSetupError, getFirebaseServices, requireCloudAttestation } from './firebase';
 import { withAiRun } from './aiRunLock';
 import {
   assertCloudPermission,
@@ -124,6 +124,7 @@ Return JSON {"medications":[{"name":FIELD,"strength":FIELD_OR_NULL,"dose":FIELD_
 FIELD is {"value":"exact source words","quote":"verbatim source substring containing those words"}.
 Copy exact names, decimals, units, conditions, taper wording, and stop/continue wording. Use null if not explicitly stated.
 Strength must include its unit (for example "250 mg", never just "250"). Dose must include the amount and form (for example "1 capsule", never just "1"). Route means words such as "by mouth", not the dosage form "capsule". Extract literal names even if the medicine name is fictional.
+Names contain only the medicine name, never headings, disclaimers, patient details or instructions. For "FICTIONAL TEST ONLY. Not a real patient or prescription. Examplemed 0.5 mg tablet. Take 1 tablet by mouth once daily.", the name is "Examplemed", strength is "0.5 mg", dose is "1 tablet", route is "by mouth", frequency is "once daily" and timing is null. Do not copy a period as timing. Keep the full frequency and conditions, not just "once" or "twice".
 Never invent clock times, simplify a dose, substitute a drug, merge conflicting entries, select current treatment, diagnose, or declare medicines safe. Keep separate conflicting entries.
 Every value must be a literal substring of its quote, ignoring only case/whitespace. Quotes must exist verbatim in the document. Never output redacted placeholders as medication values.
 DOCUMENT_JSON_START\n${JSON.stringify({ text })}\nDOCUMENT_JSON_END`;
@@ -200,6 +201,41 @@ export function parseMedicationResponse(
         }),
       ) as Record<(typeof medicationFields)[number], EvidenceField | null>;
       if (!fields.name) throw new Error('name');
+      // Verbatim evidence proves presence, not that a heading is a drug name.
+      // These are structural rejection rules, not a drug-name allowlist.
+      const name = fields.name.value;
+      if (
+        name.length > 120 ||
+        name.split(/\s+/u).length > 12 ||
+        !/\p{L}/u.test(name) ||
+        /[\n\r!?;:]/u.test(name) ||
+        /\b(?:fictional|test only|not a real|patient|prescription|discharge summary|discharge instructions|medication list|medical record)\b/iu.test(
+          name,
+        ) ||
+        /^(?:take|use|apply|inject|swallow|continue|stop|start|follow|warning|instructions)\b/iu.test(
+          name,
+        )
+      )
+        throw new Error('name: incomplete');
+      for (const key of medicationFields) {
+        if (fields[key] && !/[\p{L}\p{N}]/u.test(fields[key].value))
+          throw new Error(`${key}: incomplete`);
+      }
+      if (fields.frequency) {
+        const value = normalize(fields.frequency.value);
+        // Include following source characters when the model supplies a tiny
+        // quote such as "once" instead of the full "once daily" instruction.
+        const quoteEnd = sourceText.indexOf(fields.frequency.quote) + fields.frequency.quote.length;
+        const full = normalize(fields.frequency.quote + sourceText.slice(quoteEnd, quoteEnd + 60));
+        if (
+          /^(?:once|twice|(?:\d+|three|four) times)$/u.test(value) &&
+          full.includes(`${value} `) &&
+          /^(?:daily|weekly|monthly|a day|a week|per day|per week|every\b)/u.test(
+            full.slice(full.indexOf(`${value} `) + value.length + 1),
+          )
+        )
+          throw new Error('frequency: incomplete');
+      }
       for (const key of ['strength', 'dose'] as const) {
         if (fields[key] && !/[\p{L}%µμ]/u.test(fields[key].value))
           throw new Error(`${key}: incomplete`);
@@ -303,39 +339,60 @@ export function createHybridAi(dependencies: HybridDependencies) {
         for (const section of splitSourceText(document.text)) {
           cancelled(signal);
           if (allowCloud) assertCloudPermission(document, cloudPermit, cloudScope);
-          const cloudNow = allowCloud && dependencies.connectivity() !== 'offline';
-          onProgress?.({ stage: 'extracting' });
-          let result: ModelReply;
-          try {
-            result = await abortable(
-              dependencies.engine.generate(
-                buildExtractionPrompt(section),
-                cloudNow,
-                signal,
-                cloudNow && policy === 'cloud-first-with-consent',
-              ),
-              signal,
-            );
-          } catch {
+          let checked: readonly MedicationDraft[] = [];
+          for (let attempt = 0; attempt < 2; attempt++) {
             cancelled(signal);
-            throw new HybridAiError(
-              cloudNow ? 'AI_UNAVAILABLE' : 'LOCAL_UNAVAILABLE',
-              cloudNow
-                ? 'AI could not finish. Check the connection and Firebase/App Check setup.'
-                : 'The local model could not finish. No cloud fallback was allowed.',
-            );
+            if (allowCloud) assertCloudPermission(document, cloudPermit, cloudScope);
+            const cloudNow = allowCloud && dependencies.connectivity() !== 'offline';
+            onProgress?.({ stage: 'extracting' });
+            let result: ModelReply;
+            try {
+              result = await abortable(
+                dependencies.engine.generate(
+                  buildExtractionPrompt(section) +
+                    (attempt
+                      ? '\nThe previous extraction failed independent validation. Re-read the document: exclude headings and disclaimers, copy the complete frequency, use null for absent timing, and copy every quote verbatim. Return only corrected JSON.'
+                      : ''),
+                  cloudNow,
+                  signal,
+                  cloudNow && policy === 'cloud-first-with-consent',
+                ),
+                signal,
+              );
+            } catch (error) {
+              cancelled(signal);
+              if (error instanceof AppCheckSetupError) throw error;
+              throw new HybridAiError(
+                cloudNow ? 'AI_UNAVAILABLE' : 'LOCAL_UNAVAILABLE',
+                cloudNow
+                  ? 'AI could not finish. Check the connection and Firebase/App Check setup.'
+                  : 'The local model could not finish. No cloud fallback was allowed.',
+              );
+            }
+            cancelled(signal);
+            if (result.source === 'cloud' && !cloudNow)
+              throw new HybridAiError(
+                'UNEXPECTED_CLOUD',
+                'An unexpected cloud result was rejected.',
+              );
+            if (result.source !== 'cloud' && result.source !== 'on-device')
+              throw new HybridAiError(
+                'INVALID_RESPONSE',
+                'No verifiable inference source was reported.',
+              );
+            onProgress?.({ stage: 'checking-evidence' });
+            try {
+              checked = parseMedicationResponse(result.text, section);
+              if (result.source === 'cloud') inferenceSource = 'cloud';
+              break;
+            } catch (error) {
+              // One correction attempt in the SAME privacy mode. Never repair a
+              // clinical value ourselves or accept any part of an invalid result.
+              if (!(error instanceof HybridAiError) || error.code !== 'INVALID_RESPONSE' || attempt)
+                throw error;
+            }
           }
-          cancelled(signal);
-          if (result.source === 'cloud' && !cloudNow)
-            throw new HybridAiError('UNEXPECTED_CLOUD', 'An unexpected cloud result was rejected.');
-          if (result.source !== 'cloud' && result.source !== 'on-device')
-            throw new HybridAiError(
-              'INVALID_RESPONSE',
-              'No verifiable inference source was reported.',
-            );
-          if (result.source === 'cloud') inferenceSource = 'cloud';
-          onProgress?.({ stage: 'checking-evidence' });
-          for (const entry of parseMedicationResponse(result.text, section)) {
+          for (const entry of checked) {
             const signature = JSON.stringify(medicationFields.map((key) => entry[key]));
             if (seen.has(signature)) continue;
             seen.add(signature);
@@ -436,6 +493,12 @@ export class FirebaseHybridEngine implements HybridEngine {
     preferCloud = false,
   ): Promise<ModelReply> {
     cancelled(signal);
+    // Best quality must not conceal a broken cloud setup behind SDK local fallback.
+    // This checks attestation without transmitting any document text.
+    if (allowCloud && preferCloud) {
+      await abortable(requireCloudAttestation(), signal);
+      cancelled(signal);
+    }
     const result = await this.model(allowCloud, signal, preferCloud).generateContent(
       prompt,
       signal ? { signal } : undefined,

@@ -1,7 +1,36 @@
 import { initializeApp, getApp, getApps, type FirebaseApp } from 'firebase/app';
 import { initializeAuth, inMemoryPersistence, type Auth } from 'firebase/auth';
 import { initializeFirestore, memoryLocalCache, type Firestore } from 'firebase/firestore';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check';
+import {
+  getToken,
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+  type AppCheck,
+} from 'firebase/app-check';
+
+export class AppCheckSetupError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AppCheckSetupError';
+  }
+}
+
+/** Fail before sending document text if cloud-first attestation is broken. */
+export async function requireCloudAttestation(): Promise<void> {
+  try {
+    const { appCheck } = getFirebaseServices({ cloud: true });
+    if (!appCheck) throw new Error('App Check provider missing');
+    await getToken(appCheck);
+  } catch {
+    const localhost =
+      typeof location !== 'undefined' && ['localhost', '127.0.0.1'].includes(location.hostname);
+    throw new AppCheckSetupError(
+      localhost
+        ? 'Cloud AI was not started: App Check cannot verify this localhost preview. Use the registered hosted app, or authorize a temporary development debug token in Firebase. Strict local still works; no document text was sent by this attempt.'
+        : 'Cloud AI was not started: App Check could not verify this app. Check the Firebase web-app registration, reCAPTCHA site key and allowed hosting domain. No document text was sent by this attempt.',
+    );
+  }
+}
 
 export interface FirebaseServices {
   readonly app: FirebaseApp;

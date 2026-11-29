@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 type FakeReply = { response: { inferenceSource: string; text: () => string } };
 
 const sdk = vi.hoisted(() => ({
+  attest: vi.fn(async () => {}),
   prepare: undefined as undefined | ((progress: (fraction: number) => void) => Promise<void>),
   reply: undefined as undefined | (() => Promise<FakeReply>),
   models: [] as Array<{
@@ -11,7 +12,11 @@ const sdk = vi.hoisted(() => ({
     generateContentStream: ReturnType<typeof vi.fn>;
   }>,
 }));
-vi.mock('../src/services/firebase', () => ({ getFirebaseServices: () => ({ app: {} }) }));
+vi.mock('../src/services/firebase', async (original) => ({
+  ...(await original<typeof import('../src/services/firebase')>()),
+  getFirebaseServices: () => ({ app: {} }),
+  requireCloudAttestation: sdk.attest,
+}));
 vi.mock('firebase/ai', async (original) => ({
   ...(await original<typeof import('firebase/ai')>()),
   getAI: () => ({}),
@@ -45,10 +50,24 @@ afterEach(() => {
   sdk.models.length = 0;
   sdk.prepare = undefined;
   sdk.reply = undefined;
+  sdk.attest.mockReset();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 describe('Firebase local request lifecycle', () => {
+  it('does not send document text or silently fall back when cloud-first attestation fails', async () => {
+    sdk.attest.mockRejectedValue(new Error('App Check unavailable'));
+    await expect(
+      new FirebaseHybridEngine().generate('private synthetic text', true, undefined, true),
+    ).rejects.toThrow('App Check unavailable');
+    expect(sdk.models).toHaveLength(0);
+  });
+  it('does not require cloud attestation for a strictly local document', async () => {
+    sdk.attest.mockRejectedValue(new Error('App Check unavailable'));
+    await new FirebaseHybridEngine().generate('synthetic local text', false);
+    expect(sdk.attest).not.toHaveBeenCalled();
+    expect(sdk.models[0]!.params.mode).toBe(InferenceMode.ONLY_ON_DEVICE);
+  });
   it('finishes readiness on a verified first token even if the model never ends its turn', async () => {
     vi.stubGlobal('window', { LanguageModel: {} });
     const run = checkLocalAi(new AbortController().signal, () => {});

@@ -52,6 +52,37 @@ function setup(
   return { service, calls };
 }
 describe('privacy-aware inference routing', () => {
+  it('retries a source-invalid extraction once without expanding local-only privacy', async () => {
+    let calls = 0;
+    const service = createHybridAi({
+      engine: {
+        prepareLocal: async () => {},
+        generate: async (_prompt, allowCloud) => {
+          expect(allowCloud).toBe(false);
+          calls++;
+          return {
+            text:
+              calls === 1
+                ? '{"medications":[{"name":{"value":"Missing","quote":"Missing"}}]}'
+                : reply,
+            source: 'on-device',
+          };
+        },
+      },
+      connectivity: () => 'online-hint',
+      now: () => 0,
+    });
+    const result = await service.analyze({ document: scrubPii(quote), policy: 'local-only' });
+    expect(calls).toBe(2);
+    expect(result.medications[0]!.name.value).toBe('Examplemed');
+  });
+  it('rejects the whole extraction after two invalid replies', async () => {
+    const { service, calls } = setup({ response: { text: 'not JSON', source: 'on-device' } });
+    await expect(
+      service.analyze({ document: scrubPii(quote), policy: 'local-only' }),
+    ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    expect(calls).toHaveLength(2);
+  });
   it('requires explicit cloud permission for Best quality before starting any model', async () => {
     const { service, calls } = setup();
     await expect(
@@ -233,6 +264,34 @@ describe('privacy-aware inference routing', () => {
   });
 });
 describe('AI source validation', () => {
+  it('rejects the observed disclaimer-as-name failure even with valid source evidence', () => {
+    const heading = 'FICTIONAL TEST ONLY. Not a real patient or prescription.';
+    const data = JSON.parse(reply);
+    data.medications[0].name = { value: heading, quote: heading };
+    expect(() => parseMedicationResponse(JSON.stringify(data), `${heading}\n${quote}`)).toThrow(
+      /name: incomplete/,
+    );
+  });
+  it('accepts fictional and multiword medicine names without a drug-name dictionary', () => {
+    const source = quote.replace('Examplemed', 'Example Compound XR');
+    const data = JSON.parse(reply.replaceAll('Examplemed', 'Example Compound XR'));
+    expect(parseMedicationResponse(JSON.stringify(data), source)[0]!.name.value).toBe(
+      'Example Compound XR',
+    );
+  });
+  it('rejects punctuation as timing and truncated once-daily frequency', () => {
+    for (const [key, value] of [
+      ['timing', '.'],
+      ['frequency', 'once'],
+    ] as const) {
+      const data = JSON.parse(reply);
+      data.medications[0][key] = field(value);
+      expect(() => parseMedicationResponse(JSON.stringify(data), quote)).toThrow(/incomplete/);
+    }
+    const data = JSON.parse(reply);
+    data.medications[0].frequency = { value: 'once', quote: 'once' };
+    expect(() => parseMedicationResponse(JSON.stringify(data), quote)).toThrow(/incomplete/);
+  });
   it('rejects dropped units and dosage forms even when a bare number occurs in the source', () => {
     for (const [key, value] of [
       ['strength', '0.5'],
