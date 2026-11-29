@@ -539,6 +539,7 @@ export default function App() {
             {!example && (
               <>
                 <details
+                  id="care-handoff"
                   className="r-workflow-drawer"
                   open={location.hash === '#care-handoff' ? true : undefined}
                 >
@@ -548,11 +549,6 @@ export default function App() {
                     <ChevronRight size={15} />
                   </summary>
                   <div className="r-workflow-body">
-                    <div id="care-handoff" className="ws-review-heading">
-                      <span className="section-kicker">YOUR PEOPLE. YOUR PERMISSION.</span>
-                      <h2>Prepare a private handoff.</h2>
-                      <p>Encrypted files for the people you trust. No automatic sharing.</p>
-                    </div>
                     <CaregiverSync
                       onRestore={() => {
                         setAnalysis(null);

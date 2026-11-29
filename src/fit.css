@@ -957,3 +957,182 @@ html[data-reading-large='true'] .s-safety-line {
 .r-doc-view .r-doc-head p {
   color: #e4eeff;
 }
+
+/* ---------- Private handoff on Next steps ---------- */
+.r-workflow-drawer {
+  margin-top: 18px;
+  border: 1px solid #e2ecf7;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 10px 26px #12305a10;
+  overflow: hidden;
+}
+.r-workflow-drawer > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #1f3556;
+  cursor: pointer;
+  list-style: none;
+}
+.r-workflow-drawer > summary::-webkit-details-marker {
+  display: none;
+}
+.r-workflow-drawer > summary > svg:first-child {
+  flex: none;
+  color: #2f5fa8;
+}
+.r-workflow-drawer > summary > svg:last-child {
+  margin-left: auto;
+  transition: transform 0.18s ease;
+}
+.r-workflow-drawer[open] > summary > svg:last-child {
+  transform: rotate(90deg);
+}
+.r-workflow-drawer[open] > summary {
+  border-bottom: 1px solid #edf2fa;
+  background: #fafcff;
+}
+.r-workflow-body {
+  padding: 18px 20px 20px;
+  background: #f7fafe;
+}
+.r-workflow-body > .handoff-card {
+  padding: 18px 20px;
+  border: 1px solid #e2ecf7;
+  border-radius: 16px;
+  box-shadow: none;
+}
+.handoff-card {
+  margin: 0;
+  padding: 22px 24px;
+  border: 1px solid #e2ecf7;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px #12305a12;
+}
+.r-handoff-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.r-handoff-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #eef4ff;
+  color: #2f5fa8;
+}
+.r-handoff-head h2 {
+  margin: 0 0 4px;
+  font-size: 21px;
+  letter-spacing: -0.01em;
+  color: #16243a;
+}
+.r-handoff-head p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #4a5f7c;
+  max-width: 64ch;
+}
+.r-handoff-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 2px;
+}
+.r-handoff-chips > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid #dde8fa;
+  border-radius: 999px;
+  background: #f2f7ff;
+  font-size: 12.5px;
+  color: #3a6092;
+}
+.r-handoff-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+  max-width: none;
+}
+.r-handoff-form > div {
+  min-width: 0;
+}
+.r-handoff-form label {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 13px;
+  color: #3b5b83;
+}
+.r-handoff-form small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #617895;
+}
+.r-handoff-form input {
+  width: 100%;
+  max-width: none;
+}
+.r-handoff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.r-handoff-actions .button {
+  font-size: 13.5px;
+  white-space: normal;
+}
+.handoff-card > .privacy-note {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #5b6f8c;
+  max-width: 74ch;
+}
+.r-handoff-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e6eef9;
+}
+.r-handoff-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e6eef9;
+}
+@media (max-width: 720px) {
+  .handoff-card {
+    padding: 18px 16px;
+  }
+  .r-workflow-body {
+    padding: 14px 14px 16px;
+  }
+  .r-handoff-form {
+    grid-template-columns: 1fr;
+  }
+  .r-handoff-head h2 {
+    font-size: 19px;
+  }
+  .r-handoff-actions .button {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
