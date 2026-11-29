@@ -8,7 +8,7 @@ own material are the video URL and the team details (see **Before you submit** a
 - **Platforms:** Web (Chrome) **and** Android — one design, one Firebase AI Logic hybrid path
 - **Hosted app:** https://medbrige-portal.web.app/
 - **Repository:** https://github.com/Wahid1sher/MedBrige (MIT)
-- **Android:** `MedBrige-android.apk` in the repository root (v1.2, `app.medbrige`)
+- **Android:** [`MedBrige-android.apk` v1.2.0](https://github.com/Wahid1sher/MedBrige/releases/download/v1.2.0/MedBrige-android.apk) — release [v1.2.0](https://github.com/Wahid1sher/MedBrige/releases/tag/v1.2.0), package `app.medbrige`
 - **Video:** _paste the public YouTube link here_
 
 ---
@@ -79,7 +79,7 @@ returned **4/4**, across 3 runs each, in 9–17 s, with no fallback to the cloud
 keeps Android under the ~256-token on-device output limit.
 
 **Stack:** React 19 + TypeScript + Vite on web; Kotlin, Jetpack Compose/WebView and the Firebase AI
-Logic Android SDK on device; 95 unit tests, an OCR integration test and 5 Android unit tests.
+Logic Android SDK on device; 104 unit tests and an OCR integration test.
 
 ## Challenges
 
@@ -170,7 +170,7 @@ Required by the #BuildHybridAI rules:
 - [x] Public repository with source, assets and run instructions (README).
 - [x] Open-source license file at the repository root (`LICENSE`, MIT — Apache would also work).
 - [x] Hosted URL that judges can open: https://medbrige-portal.web.app/
-- [x] Android APK available (`MedBrige-android.apk`, v1.2).
+- [x] Android APK available ([`MedBrige-android.apk` v1.2.0](https://github.com/Wahid1sher/MedBrige/releases/download/v1.2.0/MedBrige-android.apk), latest release).
 - [x] Written description with Firebase AI Logic usage, features and value proposition (above).
 - [ ] **Upload the demo video to YouTube (public, ≤3 minutes, English)** and paste the link.
 - [ ] **Select the platforms on the Devpost form** (Web/Chrome and Android).

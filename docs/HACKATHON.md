@@ -33,7 +33,7 @@ No prize, medical benefit, hospital-readmission reduction, anonymity guarantee o
 
 ## Actual test record
 
-- 95 web unit tests passed; web/PWA and MV3 extension builds passed, and the Android 1.2 APK built from the same web bundle.
+- 104 web unit tests passed; web/PWA and MV3 extension builds passed, and the Android 1.2 APK built from the same web bundle.
 - Real local OCR in Node and browser passed at 95% reported confidence on the synthetic fixture; the scanned-PDF browser path also passed.
 - Browser: source preview, local redaction, consent, reviewed times, taken logging, encrypted saving, failed password, successful restore, mandatory re-review and manual source validation passed.
 - A real Firebase cloud result was accepted with SDK-reported cloud provenance; no original photo was supplied to the model.

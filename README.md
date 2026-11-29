@@ -2,7 +2,7 @@
 
 **A clearer way home.** MedBrige turns a photo, PDF or Word copy of hospital discharge papers into a checked medicine list. It uses **Firebase AI Logic hybrid inference**: Gemini Nano reads the papers **on the device** when it can, and Gemini in the cloud steps in only when it can't, and only if the person allows it.
 
-**Web app:** [medbrige-portal.web.app](https://medbrige-portal.web.app/) · **Android app:** [`android/`](android/) (APK: [`MedBrige-android.apk`](MedBrige-android.apk) v1.2, also in [Releases](https://github.com/Wahid1sher/MedBrige/releases)) · **License:** MIT · **Submission:** [`docs/SUBMISSION.md`](docs/SUBMISSION.md)
+**Web app:** [medbrige-portal.web.app](https://medbrige-portal.web.app/) · **Android app:** [`android/`](android/) (APK: [`MedBrige-android.apk` v1.2.0](https://github.com/Wahid1sher/MedBrige/releases/download/v1.2.0/MedBrige-android.apk) from [Releases](https://github.com/Wahid1sher/MedBrige/releases/tag/v1.2.0)) · **License:** MIT · **Submission:** [`docs/SUBMISSION.md`](docs/SUBMISSION.md)
 
 ![Find the medicines: choose how Firebase AI reads the masked text](docs/flow-extract.jpg)
 
@@ -61,7 +61,7 @@ Node 22.12+.
 npm ci
 cp .env.example .env.local   # Firebase web config + reCAPTCHA Enterprise site key
 npm run dev                  # http://127.0.0.1:5190/
-npm test                     # 95 unit tests
+npm test                     # 104 unit tests
 npm run build                # dist/ (PWA) and dist-extension/ (Chrome extension)
 ```
 
